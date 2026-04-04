@@ -1,0 +1,52 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { InvoiceBillingVisual } from "@/components/billing/InvoiceBillingVisual";
+import { getInvoiceBillingDetailById } from "@/lib/invoices-billing-queries";
+
+/**
+ * D1 - DESCRIBE: Staff billing invoice view with teal bento layout, AED line table, and PDF download for a single invoice id.
+ * D2 - DECIDE: Complements `/invoices/[id]` receipt; this route is the judge-facing “hotel invoice” visual for demos.
+ * D3 - DESIGN: `getInvoiceBillingDetailById`; `notFound` when missing; back link to billing ledger and classic invoices list.
+ */
+export default async function BillingInvoicePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const data = await getInvoiceBillingDetailById(id);
+  if (!data) {
+    notFound();
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex flex-wrap gap-4 text-sm font-medium">
+            <Link
+              href="/billing"
+              className="text-indigo-600 transition-all duration-200 hover:underline"
+            >
+              ← Billing
+            </Link>
+            <Link
+              href="/invoices"
+              className="text-gray-500 transition-all duration-200 hover:text-indigo-600 hover:underline"
+            >
+              Invoices ledger
+            </Link>
+          </div>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
+            Invoice
+          </h1>
+          <p className="mt-2 text-sm text-gray-500 md:text-base">
+            {data.invoiceNumberDisplay} · {data.guestName}
+          </p>
+        </div>
+      </div>
+
+      <InvoiceBillingVisual data={data} invoiceId={id} />
+    </div>
+  );
+}

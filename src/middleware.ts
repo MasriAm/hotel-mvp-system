@@ -5,7 +5,7 @@ import { verifySessionToken } from "@/lib/session-token";
 /**
  * D1 - DESCRIBE: Intercepts requests to enforce login for staff routes, admin-only `/admin/*`, and a public `/guest-portal` bypass.
  * D2 - DECIDE: Without this, anyone could open `/rooms` directly; the in-room tablet must stay reachable without staff cookies.
- * D3 - DESIGN: Short-circuits `/guest-portal`; reads `hms_session`, verifies with `verifySessionToken`; protects `/services` with other staff routes.
+ * D3 - DESIGN: Short-circuits `/guest-portal`; reads `hms_session`, verifies with `verifySessionToken`; protects `/services`, `/billing`, and other staff routes.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -25,6 +25,7 @@ export async function middleware(request: NextRequest) {
         !pathname.startsWith("/guests") &&
         !pathname.startsWith("/bookings") &&
         !pathname.startsWith("/invoices") &&
+        !pathname.startsWith("/billing") &&
         !pathname.startsWith("/calendar") &&
         !pathname.startsWith("/services") &&
         !pathname.startsWith("/admin"))
@@ -40,6 +41,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/guests") ||
     pathname.startsWith("/bookings") ||
     pathname.startsWith("/invoices") ||
+    pathname.startsWith("/billing") ||
     pathname.startsWith("/calendar") ||
     pathname.startsWith("/services");
   const isAdmin = pathname.startsWith("/admin");
@@ -89,6 +91,8 @@ export const config = {
     "/bookings/:path*",
     "/invoices",
     "/invoices/:path*",
+    "/billing",
+    "/billing/:path*",
     "/calendar",
     "/calendar/:path*",
     "/admin",

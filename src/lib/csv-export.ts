@@ -44,3 +44,26 @@ export function triggerCsvDownload(filename: string, csvBody: string): void {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+/**
+ * D1 - DESCRIBE: Triggers a browser download of a PDF from a base64-encoded buffer returned by server-side Puppeteer.
+ * D2 - DECIDE: Mirrors `triggerCsvDownload` ergonomics so billing PDFs never require an extra API route.
+ * D3 - DESIGN: Decodes base64 to `Uint8Array`; `application/pdf` MIME; revokes blob URL after click.
+ */
+export function triggerPdfDownload(filename: string, base64: string): void {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const blob = new Blob([bytes], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

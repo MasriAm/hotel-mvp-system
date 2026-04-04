@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 /**
  * D1 - DESCRIBE: Renders primary app routes with `usePathname`-driven active styling; optional Admin link when `isAdmin` is true.
  * D2 - DECIDE: Active route feedback is purely visual—URLs and middleware behavior stay unchanged.
- * D3 - DESIGN: `rounded-xl` rows; active = `bg-indigo-50 text-indigo-700`; inactive = gray hover; Services is second + `font-semibold` so staff and admin always see the guest-requests queue without scrolling.
+ * D3 - DESIGN: `rounded-xl` rows; active = `bg-indigo-50 text-indigo-700`; inactive = gray hover; Services is second + `font-semibold`; Billing sits after Invoices for visual invoice + CSV exports.
  */
 export function StaffNavLinks({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
@@ -47,6 +47,9 @@ export function StaffNavLinks({ isAdmin }: { isAdmin: boolean }) {
       </Link>
       <Link className={itemClass("/invoices")} href="/invoices">
         Invoices
+      </Link>
+      <Link className={itemClass("/billing")} href="/billing">
+        Billing
       </Link>
       <Link className={itemClass("/calendar")} href="/calendar">
         Calendar

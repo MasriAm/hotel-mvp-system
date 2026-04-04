@@ -158,7 +158,7 @@ export default async function InvoicesPage({
                   Booking
                 </th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Receipt
+                  Views
                 </th>
               </tr>
             </thead>
@@ -223,12 +223,20 @@ export default async function InvoicesPage({
                         {inv.booking_id ?? "—"}
                       </td>
                       <td className="px-4 py-3">
-                        <Link
-                          className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline"
-                          href={`/invoices/${inv.id}`}
-                        >
-                          View
-                        </Link>
+                        <div className="flex flex-wrap gap-3">
+                          <Link
+                            className="text-sm font-medium text-teal-600 transition-all duration-200 hover:text-teal-800 hover:underline"
+                            href={`/billing/invoice/${inv.id}`}
+                          >
+                            Billing view
+                          </Link>
+                          <Link
+                            className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline"
+                            href={`/invoices/${inv.id}`}
+                          >
+                            Receipt
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   );
