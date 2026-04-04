@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { MaterialIcon } from "@/components/MaterialIcon";
 
 /**
  * D1 - DESCRIBE: Triggers `router.refresh()` so the current server component tree re-fetches without a full navigation.
@@ -13,8 +14,9 @@ export function RefreshPageButton() {
     <button
       type="button"
       onClick={() => router.refresh()}
-      className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
+      className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white/90 px-4 py-2.5 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 backdrop-blur-sm transition-all duration-200 hover:bg-white active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:ring-offset-2"
     >
+      <MaterialIcon name="refresh" className="!text-lg text-cyan-600" />
       Refresh
     </button>
   );

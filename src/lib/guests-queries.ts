@@ -11,6 +11,11 @@ export type GuestRecord = {
   updated_at: string;
 };
 
+/** Guest registry row plus current room number when they are checked in. */
+export type GuestStaffRow = GuestRecord & {
+  currentRoomNumber: string | null;
+};
+
 /**
  * D1 - DESCRIBE: Loads all guests sorted by name for the registry table.
  * D2 - DECIDE: Reception needs a searchable list to attach bookings and avoid duplicate profiles.
@@ -28,6 +33,50 @@ export async function getGuests(): Promise<GuestRecord[]> {
     throw new Error("Could not load guests.");
   }
   return (data ?? []) as GuestRecord[];
+}
+
+/**
+ * D1 - DESCRIBE: Guest list with `currentRoomNumber` from the active `checked_in` booking, if any.
+ * D2 - DECIDE: Front desk links room numbers without opening each profile during turnover.
+ * D3 - DESIGN: Single `bookings` query grouped by `guest_id`; later rows overwrite if data is inconsistent (should be one stay per guest in MVP).
+ */
+export async function getGuestsForStaffTable(): Promise<GuestStaffRow[]> {
+  const supabase = getSupabaseServer();
+  const [guestsRes, stayRes] = await Promise.all([
+    supabase.from("guests").select("*").order("full_name", { ascending: true }),
+    supabase
+      .from("bookings")
+      .select("guest_id, rooms(room_number)")
+      .eq("status", "checked_in"),
+  ]);
+
+  if (guestsRes.error) {
+    console.error("getGuestsForStaffTable: guests", guestsRes.error);
+    throw new Error("Could not load guests.");
+  }
+  if (stayRes.error) {
+    console.error("getGuestsForStaffTable: bookings", stayRes.error);
+    throw new Error("Could not load guest rooms.");
+  }
+
+  const roomByGuest = new Map<string, string>();
+  for (const row of stayRes.data ?? []) {
+    const r = row.rooms as
+      | { room_number?: string }
+      | { room_number?: string }[]
+      | null;
+    const r0 = Array.isArray(r) ? r[0] : r;
+    const num =
+      r0 && typeof r0 === "object" && "room_number" in r0
+        ? String((r0 as { room_number: string }).room_number)
+        : "";
+    if (num) roomByGuest.set(String(row.guest_id), num);
+  }
+
+  return (guestsRes.data ?? []).map((g) => ({
+    ...(g as GuestRecord),
+    currentRoomNumber: roomByGuest.get(String(g.id)) ?? null,
+  }));
 }
 
 /**

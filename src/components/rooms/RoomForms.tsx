@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   createRoomAction,
   deleteRoomAction,
@@ -5,21 +6,27 @@ import {
   resolveMaintenanceAction,
   updateRoomAction,
 } from "@/lib/rooms-actions";
-import type { RoomRecord } from "@/lib/rooms-queries";
+import type { RoomRecord, RoomStaffRow } from "@/lib/rooms-queries";
+import {
+  ACTION_DELETE,
+  ACTION_EDIT,
+  ACTION_LOG,
+  ACTION_RESOLVE,
+  ACTION_CANCEL,
+  BTN_PRIMARY_CYAN,
+  BTN_PRIMARY_EMERALD,
+  CARD_SHELL,
+  INPUT_FIELD,
+  TABLE_BODY_ROW,
+  TABLE_HEADER_TH,
+} from "@/lib/ui-classes";
 
-const inputClass =
-  "w-full rounded-xl border-0 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-transparent transition-all duration-200 placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-indigo-600";
+const inputClass = INPUT_FIELD;
 const labelClass = "text-xs font-medium text-gray-600";
-const cardClass =
-  "rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8";
-const btnPrimary =
-  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-200 hover:bg-slate-800 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
-const linkMuted =
-  "text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline";
-const linkDanger =
-  "text-sm font-medium text-red-600 transition-all duration-200 hover:text-red-800 hover:underline";
-const btnResolveMaintenance =
-  "rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-200 hover:bg-emerald-700 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2";
+const cardClass = `${CARD_SHELL} p-6 transition-all duration-200 sm:p-8`;
+const btnPrimary = BTN_PRIMARY_CYAN;
+/** Primary resolve CTA in the maintenance card (not the All Rooms table). */
+const btnResolveMaintenance = BTN_PRIMARY_EMERALD;
 
 /**
  * D1 - DESCRIBE: Maps a room status string to Tailwind pill classes for the rooms table (visual only).
@@ -29,12 +36,10 @@ const btnResolveMaintenance =
 function RoomStatusBadge({ status }: { status: string }) {
   const s = status.toLowerCase();
   const styles: Record<string, string> = {
-    available:
-      "border border-green-200 bg-green-50 text-green-800",
-    occupied: "border border-red-200 bg-red-50 text-red-800",
-    maintenance:
-      "border border-yellow-200 bg-yellow-50 text-yellow-800",
-    cleaning: "border border-blue-200 bg-blue-50 text-blue-800",
+    available: "border border-emerald-200 bg-emerald-50 text-emerald-800",
+    occupied: "border border-blue-200 bg-blue-50 text-blue-800",
+    maintenance: "border border-amber-200 bg-amber-50 text-amber-800",
+    cleaning: "border border-slate-200 bg-slate-50 text-slate-800",
   };
   const cls =
     styles[s] ?? "border border-gray-200 bg-gray-50 text-gray-700";
@@ -148,7 +153,7 @@ export function RoomCreateForm() {
           <input className={inputClass} id="new-notes" name="notes" />
         </div>
         <div className="flex items-end">
-          <button type="submit" className={btnPrimary}>
+          <button type="submit" className={BTN_PRIMARY_EMERALD}>
             Add room
           </button>
         </div>
@@ -165,7 +170,7 @@ export function RoomCreateForm() {
 export function RoomEditForm({ room }: { room: RoomRecord }) {
   return (
     <section
-      className={`${cardClass} border-l-4 border-l-indigo-500`}
+      className={`${cardClass} border-l-4 border-l-cyan-500`}
     >
       <h2 className="mb-6 text-lg font-semibold text-gray-900">
         Edit room {room.room_number}
@@ -274,7 +279,7 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
           <button type="submit" className={btnPrimary}>
             Save changes
           </button>
-          <a className={`${linkMuted} py-2.5`} href="/rooms">
+          <a className={`${ACTION_CANCEL} py-2.5`} href="/rooms">
             Cancel
           </a>
         </div>
@@ -288,7 +293,7 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
  * D2 - DECIDE: Staff must see status at a glance and remove stray test rooms without leaving the page flow.
  * D3 - DESIGN: Receives `rooms` array; header row uses gray-50 + uppercase labels; row dividers `border-gray-50`; status as pills.
  */
-export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
+export function RoomsTable({ rooms }: { rooms: RoomStaffRow[] }) {
   if (rooms.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-14 text-center">
@@ -319,36 +324,23 @@ export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
       <table className="min-w-full text-left text-sm text-gray-800">
-        <thead className="bg-gray-50/80">
+        <thead className="bg-gray-50">
           <tr>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              #
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Type
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Status
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Floor
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Rate
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Max
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Actions
-            </th>
+            <th className={TABLE_HEADER_TH}>Room</th>
+            <th className={TABLE_HEADER_TH}>Type</th>
+            <th className={TABLE_HEADER_TH}>Status</th>
+            <th className={TABLE_HEADER_TH}>Guest</th>
+            <th className={TABLE_HEADER_TH}>Floor</th>
+            <th className={TABLE_HEADER_TH}>Rate</th>
+            <th className={TABLE_HEADER_TH}>Max</th>
+            <th className={TABLE_HEADER_TH}>Actions</th>
           </tr>
         </thead>
         <tbody>
           {rooms.map((r) => (
             <tr
               key={r.id}
-              className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
+              className={`${TABLE_BODY_ROW} last:border-b-0`}
             >
               <td className="px-4 py-3 font-medium text-gray-900">
                 {r.room_number}
@@ -356,6 +348,18 @@ export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
               <td className="px-4 py-3 capitalize text-gray-700">{r.room_type}</td>
               <td className="px-4 py-3">
                 <RoomStatusBadge status={r.status} />
+              </td>
+              <td className="px-4 py-3 text-gray-700">
+                {r.occupantGuestId && r.occupantName ? (
+                  <Link
+                    className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
+                    href={`/guests/${encodeURIComponent(r.occupantGuestId)}`}
+                  >
+                    {r.occupantName}
+                  </Link>
+                ) : (
+                  <span className="text-gray-400">—</span>
+                )}
               </td>
               <td className="px-4 py-3 text-gray-600">{r.floor ?? "—"}</td>
               <td className="px-4 py-3 tabular-nums text-gray-700">
@@ -365,9 +369,9 @@ export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
                 {r.max_occupancy}
               </td>
               <td className="px-4 py-3">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <a
-                    className={linkMuted}
+                    className={ACTION_EDIT}
                     href={`/rooms?edit=${encodeURIComponent(r.id)}`}
                   >
                     Edit
@@ -375,23 +379,23 @@ export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
                   {r.status === "maintenance" ? (
                     <form
                       action={resolveMaintenanceAction.bind(null, r.id)}
-                      className="inline"
+                      className="inline-flex items-center"
                     >
-                      <button type="submit" className={btnResolveMaintenance}>
-                        Resolve maintenance
+                      <button type="submit" className={ACTION_RESOLVE}>
+                        Resolve
                       </button>
                     </form>
                   ) : (
                     <a
-                      className={linkMuted}
+                      className={ACTION_LOG}
                       href={`/rooms?logMaintenance=${encodeURIComponent(r.id)}`}
                     >
                       Log maintenance
                     </a>
                   )}
-                  <form action={deleteRoomAction} className="inline">
+                  <form action={deleteRoomAction} className="inline-flex items-center">
                     <input type="hidden" name="id" value={r.id} />
-                    <button type="submit" className={linkDanger}>
+                    <button type="submit" className={ACTION_DELETE}>
                       Delete
                     </button>
                   </form>

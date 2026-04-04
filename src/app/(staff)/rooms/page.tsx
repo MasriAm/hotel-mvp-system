@@ -5,7 +5,8 @@ import {
   RoomMaintenanceForm,
   RoomsTable,
 } from "@/components/rooms/RoomForms";
-import { getRoomById, getRooms } from "@/lib/rooms-queries";
+import { getRoomById, getRoomsForStaffTable } from "@/lib/rooms-queries";
+import { CARD_SHELL } from "@/lib/ui-classes";
 
 type Search = {
   error?: string;
@@ -15,12 +16,13 @@ type Search = {
   maintenance?: string;
   resolvedMaintenance?: string;
   logMaintenance?: string;
+  bookDate?: string;
 };
 
 /**
  * D1 - DESCRIBE: Full rooms management view: add form, optional edit form, data table, and maintenance logger.
  * D2 - DECIDE: Front desk spends most time here; maintenance ties into the existing server action for the storyline.
- * D3 - DESIGN: Loads `getRooms()`; `edit` / `logMaintenance` query each load `getRoomById` for the respective form; surfaces flash messages from action redirects; page chrome is typography + spacing only.
+ * D3 - DESIGN: Loads `getRoomsForStaffTable()`; optional `bookDate` shows booking intent; `edit` / `logMaintenance` query each load `getRoomById`; flash messages from action redirects.
  */
 export default async function RoomsPage({
   searchParams,
@@ -28,7 +30,12 @@ export default async function RoomsPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const rooms = await getRooms();
+  const rooms = await getRoomsForStaffTable();
+  const bookDate =
+    typeof params.bookDate === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(params.bookDate)
+      ? params.bookDate
+      : "";
   const editingId = params.edit ?? "";
   const editRoom = editingId ? await getRoomById(editingId) : null;
   const logMaintId = params.logMaintenance?.trim() ?? "";
@@ -39,9 +46,10 @@ export default async function RoomsPage({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
-          Rooms
-        </h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">
+          Inventory
+        </p>
+        <h1 className="mt-1">Rooms</h1>
         <p className="mt-2 text-sm text-gray-500 md:text-base">
           Manage inventory. Room numbers must stay unique.
         </p>
@@ -55,6 +63,17 @@ export default async function RoomsPage({
         resolvedMaintenance={params.resolvedMaintenance === "1"}
       />
 
+      {bookDate ? (
+        <div
+          className="rounded-2xl border border-cyan-100 bg-white p-4 text-sm text-cyan-900 ring-1 ring-gray-900/5 shadow-sm"
+          role="status"
+        >
+          <span className="font-semibold">Booking intent:</span>{" "}
+          <span className="tabular-nums">{bookDate}</span>. Select an available
+          room and coordinate check-in with reception.
+        </div>
+      ) : null}
+
       {editingId && !editRoom ? (
         <div
           className="rounded-2xl border border-amber-100 bg-white p-4 text-sm text-amber-900 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200"
@@ -62,7 +81,7 @@ export default async function RoomsPage({
         >
           Room not found for edit.{" "}
           <a
-            className="font-medium text-indigo-600 transition-all duration-200 hover:underline"
+            className="font-medium text-cyan-700 transition-all duration-200 hover:underline"
             href="/rooms"
           >
             Clear filter
@@ -79,7 +98,7 @@ export default async function RoomsPage({
         >
           That room could not be found for maintenance logging.{" "}
           <a
-            className="font-medium text-indigo-600 transition-all duration-200 hover:underline"
+            className="font-medium text-cyan-700 transition-all duration-200 hover:underline"
             href="/rooms"
           >
             Clear filter
@@ -87,7 +106,7 @@ export default async function RoomsPage({
         </div>
       ) : null}
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
+      <section className={`${CARD_SHELL} p-6 sm:p-8`}>
         <h2 className="text-lg font-semibold text-gray-900">All rooms</h2>
         <p className="mt-1 text-sm text-gray-500">
           Live inventory and nightly rates.

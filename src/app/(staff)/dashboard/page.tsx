@@ -1,181 +1,174 @@
 import Link from "next/link";
-import { BookingCalendar } from "@/components/calendar/BookingCalendar";
+import { DashboardWidgetCharts } from "@/components/dashboard/DashboardWidgetCharts";
+import { MaterialIcon } from "@/components/MaterialIcon";
 import { RefreshPageButton } from "@/components/RefreshPageButton";
+import { MetricTile } from "@/components/staff/MetricTile";
+import { growthVsBenchmark } from "@/lib/dashboard-chart-utils";
 import {
-  getBookingsForCalendarMonth,
-  parseCalendarMonthParam,
-} from "@/lib/calendar-queries";
-import { getDashboardMetrics } from "@/lib/dashboard-queries";
+  getDashboardBundle,
+  parseDashboardTimeframe,
+  type DashboardTimeframe,
+} from "@/lib/dashboard-bundle-queries";
+import { CARD_SHELL, PAGE_SECTION_TITLE } from "@/lib/ui-classes";
 
-const cardClass =
-  "group block rounded-2xl border border-gray-100 bg-white p-8 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 hover:border-indigo-100 hover:shadow-[0_12px_40px_rgb(0,0,0,0.06)] active:scale-[0.99]";
-
-/**
- * D1 - DESCRIBE: Single stat tile for the live dashboard grid (label + numeric value + optional hint).
- * D2 - DECIDE: Repeats the same bento card language as the rest of staff so metrics feel first-class.
- * D3 - DESIGN: Presentational only; receives pre-computed strings/numbers from the page loader.
- */
-function MetricTile({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string | number;
-  hint?: string;
-}) {
+function TimeframeToggle({ current }: { current: DashboardTimeframe }) {
+  const items: { id: DashboardTimeframe; label: string }[] = [
+    { id: "daily", label: "Daily" },
+    { id: "weekly", label: "Weekly" },
+    { id: "monthly", label: "Monthly" },
+    { id: "all", label: "All-Time" },
+  ];
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
-      <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-        {label}
-      </p>
-      <p className="mt-2 text-3xl font-bold tabular-nums text-gray-900">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-gray-500">{hint}</p> : null}
+    <div className="flex flex-wrap gap-2">
+      {items.map(({ id, label }) => {
+        const active = current === id;
+        return (
+          <Link
+            key={id}
+            href={`/dashboard?tf=${id}`}
+            scroll={false}
+            className={[
+              "rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ring-1",
+              active
+                ? "bg-cyan-600 text-white shadow-sm ring-cyan-600"
+                : "bg-white text-gray-600 ring-gray-200 hover:bg-gray-50 hover:text-gray-900",
+            ].join(" ")}
+          >
+            {label}
+          </Link>
+        );
+      })}
     </div>
   );
 }
 
+type Search = { tf?: string };
+
 /**
- * D1 - DESCRIBE: Live operations hub: Supabase-backed room, arrival, revenue metrics, refresh control, quick links, and embedded month calendar.
- * D2 - DECIDE: One place to narrate property health during judging; all figures come from `getDashboardMetrics` + calendar query.
- * D3 - DESIGN: Async server page; parallel-fetch metrics and current-month bookings for the mini calendar; `RefreshPageButton` calls `router.refresh()` only.
+ * D1 - DESCRIBE: Live operations hub with timeframe filter, metric tiles, and dual Recharts widgets.
+ * D2 - DECIDE: `?tf=` drives `getDashboardBundle`; show-up and revenue-today stay calendar-day accurate; growth hints use `growthVsBenchmark` deltas.
+ * D3 - DESIGN: Order: timeframe → metrics → charts; bento sections use `CARD_SHELL` / `PAGE_SECTION_TITLE`; no embedded calendar preview.
  */
-export default async function DashboardPage() {
-  const [metrics, calMonth] = await Promise.all([
-    getDashboardMetrics(),
-    (async () => {
-      const { year, month } = parseCalendarMonthParam(undefined);
-      const bookings = await getBookingsForCalendarMonth(year, month);
-      return { year, month, bookings };
-    })(),
-  ]);
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Search>;
+}) {
+  const params = await searchParams;
+  const tf = parseDashboardTimeframe(
+    typeof params.tf === "string" ? params.tf : undefined,
+  );
+
+  const bundle = await getDashboardBundle(tf);
+
+  const g = {
+    avail: growthVsBenchmark(bundle.rooms.available, "avail"),
+    res: growthVsBenchmark(bundle.reservationsInPeriod, "resv"),
+    maint: growthVsBenchmark(bundle.rooms.maintenance, "maint"),
+    clean: growthVsBenchmark(bundle.rooms.cleaning, "clean"),
+    showUp: growthVsBenchmark(bundle.showUp.ratePct, "show"),
+    revT: growthVsBenchmark(bundle.revenueToday.invoiced, "revT"),
+  };
+
+  const resLabel =
+    tf === "daily"
+      ? "Daily reservations"
+      : tf === "weekly"
+        ? "Weekly reservations"
+        : tf === "monthly"
+          ? "Monthly reservations"
+          : "Reservations (period)";
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
-            Dashboard
-          </h1>
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-700">
+            <MaterialIcon name="dashboard" className="!text-base text-cyan-600" />
+            Operations
+          </p>
+          <h1 className="mt-1">Dashboard</h1>
           <p className="mt-2 text-sm text-gray-500 md:text-base">
-            Live snapshot of rooms, today&apos;s movement, and revenue.
+            Live snapshot of rooms, arrivals, and revenue — scoped by timeframe.
           </p>
         </div>
         <RefreshPageButton />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricTile label="Available rooms" value={metrics.rooms.available} />
-        <MetricTile label="Occupied" value={metrics.rooms.occupied} />
-        <MetricTile label="Maintenance" value={metrics.rooms.maintenance} />
-        <MetricTile label="Cleaning" value={metrics.rooms.cleaning} />
-      </div>
+      <section className={`${CARD_SHELL} p-6 sm:p-8`}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className={`${PAGE_SECTION_TITLE} mb-0`}>Timeframe</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Filter charts and period reservations; room counts and show-up stay live.
+            </p>
+          </div>
+          <TimeframeToggle current={tf} />
+        </div>
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <MetricTile
-          label="Occupancy rate"
-          value={`${metrics.occupancyPct}%`}
-          hint={`${metrics.rooms.occupied} of ${metrics.rooms.total} rooms`}
-        />
-        <MetricTile
-          label="Check-ins today"
-          value={metrics.todayCheckIns}
-        />
-        <MetricTile
-          label="Check-outs today"
-          value={metrics.todayCheckOuts}
-        />
-      </div>
-
-      <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
-        <h2 className="text-lg font-semibold text-gray-900">Revenue today</h2>
-        <p className="mt-1 text-sm text-gray-500">
-          From invoices issued today (issued_at).
-        </p>
-        <div className="mt-6 grid gap-6 sm:grid-cols-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Total invoiced
-            </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-gray-900">
-              ${metrics.revenueToday.invoiced.toFixed(2)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Paid
-            </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-gray-900">
-              ${metrics.revenueToday.paid.toFixed(2)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Pending
-            </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-gray-900">
-              ${metrics.revenueToday.pending.toFixed(2)}
-            </p>
-          </div>
+      <div>
+        <h2 className={`${PAGE_SECTION_TITLE} mb-3`}>Top metrics</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <MetricTile
+            label="Available rooms"
+            value={`${bundle.rooms.available} / ${bundle.rooms.total}`}
+            hint="Inventory currently bookable"
+            tone="emerald"
+            growth={{ pct: g.avail, label: "vs. prior week (est.)" }}
+          />
+          <MetricTile
+            label={resLabel}
+            value={`${bundle.reservationsInPeriod} / ${bundle.rooms.total}`}
+            hint="Stays with check-in inside the selected window"
+            tone="cyan"
+            growth={{ pct: g.res, label: "vs. prior week (est.)" }}
+          />
+          <MetricTile
+            label="Rooms needing maintenance"
+            value={bundle.rooms.maintenance}
+            tone="amber"
+            growth={{ pct: g.maint, label: "vs. prior week (est.)" }}
+          />
+          <MetricTile
+            label="Rooms needing cleaning"
+            value={bundle.rooms.cleaning}
+            tone="slate"
+            growth={{ pct: g.clean, label: "vs. prior week (est.)" }}
+          />
+          <MetricTile
+            label="Show-up rate"
+            value={
+              bundle.showUp.expectedToday > 0
+                ? `${bundle.showUp.ratePct}%`
+                : "—"
+            }
+            hint={
+              bundle.showUp.expectedToday > 0
+                ? `${bundle.showUp.actualCheckedInToday} checked in of ${bundle.showUp.expectedToday} expected today`
+                : "No arrivals scheduled for today"
+            }
+            tone="indigo"
+            growth={
+              bundle.showUp.expectedToday > 0
+                ? { pct: g.showUp, label: "vs. prior week (est.)" }
+                : undefined
+            }
+          />
+          <MetricTile
+            label="Revenue today"
+            value={`$${bundle.revenueToday.invoiced.toFixed(2)}`}
+            hint={`Paid $${bundle.revenueToday.paid.toFixed(2)} · Pending $${bundle.revenueToday.pending.toFixed(2)}`}
+            tone="violet"
+            growth={{ pct: g.revT, label: "vs. prior week (est.)" }}
+          />
         </div>
       </div>
 
-      <div>
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">
-          This month at a glance
-        </h2>
-        <BookingCalendar
-          year={calMonth.year}
-          month={calMonth.month}
-          bookings={calMonth.bookings}
-        />
-        <p className="mt-3 text-center text-sm text-gray-500">
-          <Link
-            className="font-medium text-indigo-600 transition-all duration-200 hover:underline"
-            href="/calendar"
-          >
-            Open full calendar
-          </Link>
-        </p>
-      </div>
-
-      <div>
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">Shortcuts</h2>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <Link className={cardClass} href="/rooms">
-            <h3 className="text-base font-semibold text-gray-900 group-hover:text-indigo-700">
-              Rooms
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-gray-500">
-              Inventory and maintenance.
-            </p>
-          </Link>
-          <Link className={cardClass} href="/guests">
-            <h3 className="text-base font-semibold text-gray-900 group-hover:text-indigo-700">
-              Guests
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-gray-500">
-              Registry and profiles.
-            </p>
-          </Link>
-          <Link className={cardClass} href="/calendar">
-            <h3 className="text-base font-semibold text-gray-900 group-hover:text-indigo-700">
-              Calendar
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-gray-500">
-              Monthly booking grid.
-            </p>
-          </Link>
-          <Link className={cardClass} href="/admin/settings">
-            <h3 className="text-base font-semibold text-gray-900 group-hover:text-indigo-700">
-              Admin
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-gray-500">
-              Admin-only settings.
-            </p>
-          </Link>
-        </div>
-      </div>
+      <DashboardWidgetCharts
+        revenueByRoomType={bundle.revenueByRoomType}
+        occupancyTrend={bundle.occupancyTrend}
+      />
     </div>
   );
 }

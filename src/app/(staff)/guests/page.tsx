@@ -4,7 +4,9 @@ import {
   GuestEditForm,
   GuestsTable,
 } from "@/components/guests/GuestForms";
-import { getGuestById, getGuests } from "@/lib/guests-queries";
+import { MetricTile } from "@/components/staff/MetricTile";
+import { getGuestById, getGuestsForStaffTable } from "@/lib/guests-queries";
+import { CARD_SHELL } from "@/lib/ui-classes";
 
 type Search = {
   error?: string;
@@ -24,19 +26,29 @@ export default async function GuestsPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const guests = await getGuests();
+  const guests = await getGuestsForStaffTable();
   const editingId = params.edit ?? "";
   const editGuest = editingId ? await getGuestById(editingId) : null;
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
-          Guests
-        </h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">
+          Registry
+        </p>
+        <h1 className="mt-1">Guests</h1>
         <p className="mt-2 text-sm text-gray-500 md:text-base">
           Emails and national IDs must remain unique across the registry.
         </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <MetricTile
+          label="Registered guests"
+          value={guests.length}
+          hint="Total profiles in this property"
+          tone="cyan"
+        />
       </div>
 
       <QueryAlerts
@@ -52,7 +64,7 @@ export default async function GuestsPage({
         >
           Guest not found for edit.{" "}
           <a
-            className="font-medium text-indigo-600 transition-all duration-200 hover:underline"
+            className="font-medium text-cyan-700 transition-all duration-200 hover:underline"
             href="/guests"
           >
             Clear filter
@@ -62,7 +74,9 @@ export default async function GuestsPage({
 
       {!editGuest ? <GuestCreateForm /> : <GuestEditForm guest={editGuest} />}
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
+      <section
+        className={`${CARD_SHELL} border-cyan-100 bg-gradient-to-br from-cyan-50/30 to-white p-6 sm:p-8`}
+      >
         <h2 className="text-lg font-semibold text-gray-900">All guests</h2>
         <p className="mt-1 text-sm text-gray-500">
           Registry for check-in and bookings.

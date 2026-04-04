@@ -4,28 +4,32 @@ import {
   deleteGuestAction,
   updateGuestAction,
 } from "@/lib/guests-actions";
-import type { GuestRecord } from "@/lib/guests-queries";
+import type { GuestRecord, GuestStaffRow } from "@/lib/guests-queries";
+import {
+  ACTION_CANCEL,
+  ACTION_DELETE,
+  ACTION_EDIT,
+  BTN_PRIMARY_CYAN,
+  BTN_PRIMARY_EMERALD,
+  CARD_SHELL,
+  INPUT_FIELD,
+  TABLE_BODY_ROW,
+  TABLE_HEADER_TH,
+} from "@/lib/ui-classes";
 
-const inputClass =
-  "w-full rounded-xl border-0 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-transparent transition-all duration-200 placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-indigo-600";
+const inputClass = INPUT_FIELD;
 const labelClass = "text-xs font-medium text-gray-600";
-const cardClass =
-  "rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8";
-const btnPrimary =
-  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-200 hover:bg-slate-800 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
-const linkMuted =
-  "text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline";
-const linkDanger =
-  "text-sm font-medium text-red-600 transition-all duration-200 hover:text-red-800 hover:underline";
+const cardClass = `${CARD_SHELL} p-6 transition-all duration-200 sm:p-8`;
+const cardClassAdd = `${CARD_SHELL} border-cyan-100 bg-gradient-to-br from-cyan-50/40 to-white p-6 sm:border-l-4 sm:border-l-cyan-500 sm:p-8`;
 
 /**
  * D1 - DESCRIBE: Registration form for a guest including required national ID and normalized email handling via server action.
  * D2 - DECIDE: Front desk capture must prevent duplicate emails and national IDs before bookings attach to the wrong person.
- * D3 - DESIGN: Posts to `createGuestAction`; required fields marked; optional phone and legacy id document; bento card + slate CTA.
+ * D3 - DESIGN: Posts to `createGuestAction`; required fields marked; optional phone and legacy id document; bento card + emerald CTA.
  */
 export function GuestCreateForm() {
   return (
-    <section className={cardClass}>
+    <section className={cardClassAdd}>
       <h2 className="mb-6 text-lg font-semibold text-gray-900">Add guest</h2>
       <form
         action={createGuestAction}
@@ -78,7 +82,7 @@ export function GuestCreateForm() {
           <input className={inputClass} id="new-id_document" name="id_document" />
         </div>
         <div className="flex items-end">
-          <button type="submit" className={btnPrimary}>
+          <button type="submit" className={BTN_PRIMARY_EMERALD}>
             Add guest
           </button>
         </div>
@@ -94,7 +98,7 @@ export function GuestCreateForm() {
  */
 export function GuestEditForm({ guest }: { guest: GuestRecord }) {
   return (
-    <section className={`${cardClass} border-l-4 border-l-indigo-500`}>
+    <section className={`${cardClass} border-l-4 border-l-cyan-500`}>
       <h2 className="mb-6 text-lg font-semibold text-gray-900">
         Edit {guest.full_name}
       </h2>
@@ -163,10 +167,10 @@ export function GuestEditForm({ guest }: { guest: GuestRecord }) {
           />
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <button type="submit" className={btnPrimary}>
+          <button type="submit" className={BTN_PRIMARY_CYAN}>
             Save changes
           </button>
-          <a className={`${linkMuted} py-2.5`} href="/guests">
+          <a className={`${ACTION_CANCEL} py-2.5`} href="/guests">
             Cancel
           </a>
         </div>
@@ -180,11 +184,11 @@ export function GuestEditForm({ guest }: { guest: GuestRecord }) {
  * D2 - DECIDE: Reception opens the guest profile for booking history without hunting UUIDs in the URL bar.
  * D3 - DESIGN: Maps `GuestRecord[]`; name links to `/guests/[id]`; edit uses `?edit=`; actions column matches rooms table density.
  */
-export function GuestsTable({ guests }: { guests: GuestRecord[] }) {
+export function GuestsTable({ guests }: { guests: GuestStaffRow[] }) {
   if (guests.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-14 text-center">
-        <div className="rounded-2xl bg-white p-4 text-gray-300 shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-cyan-200/80 bg-cyan-50/30 px-6 py-14 text-center">
+        <div className="rounded-2xl bg-white p-4 text-cyan-300 shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-cyan-100/80">
           <svg
             className="h-10 w-10"
             fill="none"
@@ -211,53 +215,49 @@ export function GuestsTable({ guests }: { guests: GuestRecord[] }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
       <table className="min-w-full text-left text-sm text-gray-800">
-        <thead className="bg-gray-50/80">
+        <thead className="bg-gray-50">
           <tr>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Name
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Email
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              National ID
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Phone
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Actions
-            </th>
+            <th className={TABLE_HEADER_TH}>Name</th>
+            <th className={TABLE_HEADER_TH}>Email</th>
+            <th className={TABLE_HEADER_TH}>Room</th>
+            <th className={TABLE_HEADER_TH}>National ID</th>
+            <th className={TABLE_HEADER_TH}>Phone</th>
+            <th className={TABLE_HEADER_TH}>Actions</th>
           </tr>
         </thead>
         <tbody>
           {guests.map((g) => (
             <tr
               key={g.id}
-              className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
+              className={`${TABLE_BODY_ROW} last:border-b-0`}
             >
               <td className="px-4 py-3 font-medium text-gray-900">
                 <Link
-                  className="text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline"
+                  className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                   href={`/guests/${g.id}`}
                 >
                   {g.full_name}
                 </Link>
               </td>
               <td className="px-4 py-3 text-gray-700">{g.email}</td>
+              <td className="px-4 py-3 tabular-nums text-gray-800">
+                {g.currentRoomNumber ?? (
+                  <span className="text-gray-400">—</span>
+                )}
+              </td>
               <td className="px-4 py-3 text-gray-600">{g.national_id ?? "—"}</td>
               <td className="px-4 py-3 text-gray-600">{g.phone ?? "—"}</td>
               <td className="px-4 py-3">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <a
-                    className={linkMuted}
+                    className={ACTION_EDIT}
                     href={`/guests?edit=${encodeURIComponent(g.id)}`}
                   >
                     Edit
                   </a>
-                  <form action={deleteGuestAction} className="inline">
+                  <form action={deleteGuestAction} className="inline-flex items-center">
                     <input type="hidden" name="id" value={g.id} />
-                    <button type="submit" className={linkDanger}>
+                    <button type="submit" className={ACTION_DELETE}>
                       Delete
                     </button>
                   </form>

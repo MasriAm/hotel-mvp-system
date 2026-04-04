@@ -75,7 +75,7 @@ export default async function GuestDetailPage({
         <div>
           <Link
             href="/guests"
-            className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:underline"
+            className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:underline"
           >
             ← Guests
           </Link>

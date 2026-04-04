@@ -24,7 +24,7 @@ export default async function LoginPage({
           />
           <div className="relative z-10 flex h-full flex-col justify-center px-10 py-16 xl:px-16">
             <div className="mx-auto max-w-md">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600/90">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700/90">
                 Grand Oryx
               </p>
               <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-gray-900 xl:text-4xl">

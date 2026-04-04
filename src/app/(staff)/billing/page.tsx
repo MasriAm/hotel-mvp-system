@@ -2,19 +2,52 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { ExportBillingCsvButton } from "@/components/billing/ExportBillingCsvButton";
+import { MetricTile } from "@/components/staff/MetricTile";
+import {
+  invoiceGuestCellLabel,
+  paymentStatusPillClass,
+} from "@/lib/invoice-payment-status-styles";
 import {
   getInvoicesForList,
   guestRoomFromInvoice,
   parseInvoiceDateRangeParams,
   type InvoiceListRow,
 } from "@/lib/invoices-list-queries";
+import {
+  CARD_SHELL,
+  TABLE_BODY_ROW,
+  TABLE_HEADER_TH,
+} from "@/lib/ui-classes";
 
 type Search = { from?: string; to?: string };
+
+function invoiceRangeAedTotals(rows: InvoiceListRow[]): {
+  invoiced: number;
+  paid: number;
+  pending: number;
+} {
+  let invoiced = 0;
+  let paid = 0;
+  let pending = 0;
+  for (const r of rows) {
+    const gt = Number(r.grand_total);
+    if (!Number.isFinite(gt)) continue;
+    invoiced += gt;
+    const s = (r.payment_status ?? "").toLowerCase().trim();
+    if (s === "paid") paid += gt;
+    else if (s === "pending") pending += gt;
+  }
+  return { invoiced, paid, pending };
+}
+
+function formatAed(n: number): string {
+  return `AED ${n.toFixed(2)}`;
+}
 
 /**
  * D1 - DESCRIBE: Billing hub with issued-invoice ledger, date filter, CSV export, and links to the visual billing invoice.
  * D2 - DECIDE: CSV uses `exportBillingDataCsvAction` (all pending/paid); table respects URL date bounds like the invoices page.
- * D3 - DESIGN: Bento card header with `ExportBillingCsvButton`; `Suspense` for filters; links to `/billing/invoice/[id]`.
+ * D3 - DESIGN: Bento card header with `ExportBillingCsvButton`; `Suspense` for filters; status pills + `guestLookup` on `BillingInvoiceTable`.
  */
 export default async function BillingPage({
   searchParams,
@@ -28,17 +61,39 @@ export default async function BillingPage({
     from || undefined,
     to || undefined,
   );
-  const invoices = await getInvoicesForList(range);
+  const { invoices, guestLookup } = await getInvoicesForList(range);
+  const aed = invoiceRangeAedTotals(invoices);
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
-          Billing
-        </h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">
+          Finance
+        </p>
+        <h1 className="mt-1">Billing</h1>
         <p className="mt-2 text-sm text-gray-500 md:text-base">
           Visual invoices, folio exports, and payment-aware CSV for finance.
         </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricTile
+          label="Invoices in view"
+          value={invoices.length}
+          hint="Rows matching the issued date range"
+          tone="slate"
+        />
+        <MetricTile
+          label="Total invoiced (range)"
+          value={formatAed(aed.invoiced)}
+          tone="indigo"
+        />
+        <MetricTile label="Paid (range)" value={formatAed(aed.paid)} tone="emerald" />
+        <MetricTile
+          label="Pending (range)"
+          value={formatAed(aed.pending)}
+          tone="amber"
+        />
       </div>
 
       <Suspense
@@ -55,7 +110,9 @@ export default async function BillingPage({
         <DateRangeFilter initialFrom={from} initialTo={to} />
       </Suspense>
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
+      <section
+        className={`${CARD_SHELL} border-cyan-100 bg-gradient-to-br from-cyan-50/25 to-white p-6 sm:p-8`}
+      >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">
@@ -70,7 +127,7 @@ export default async function BillingPage({
           <ExportBillingCsvButton />
         </div>
         <div className="mt-6 overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
-          <BillingInvoiceTable rows={invoices} />
+          <BillingInvoiceTable rows={invoices} guestLookup={guestLookup} />
         </div>
       </section>
     </div>
@@ -82,29 +139,23 @@ export default async function BillingPage({
  * D2 - DECIDE: Reuses `guestRoomFromInvoice` for guest/room labels to match the invoices ledger.
  * D3 - DESIGN: Uppercase headers; tabular totals; dual “Billing” / “Receipt” actions.
  */
-function BillingInvoiceTable({ rows }: { rows: InvoiceListRow[] }) {
+function BillingInvoiceTable({
+  rows,
+  guestLookup,
+}: {
+  rows: InvoiceListRow[];
+  guestLookup: Map<string, string>;
+}) {
   return (
     <table className="min-w-full text-left text-sm text-gray-800">
-      <thead className="bg-gray-50/80">
+      <thead className="bg-gray-50">
         <tr>
-          <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Issued
-          </th>
-          <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Guest
-          </th>
-          <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Room
-          </th>
-          <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Grand total
-          </th>
-          <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Status
-          </th>
-          <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Actions
-          </th>
+          <th className={TABLE_HEADER_TH}>Issued</th>
+          <th className={TABLE_HEADER_TH}>Guest</th>
+          <th className={TABLE_HEADER_TH}>Room</th>
+          <th className={TABLE_HEADER_TH}>Grand total</th>
+          <th className={TABLE_HEADER_TH}>Status</th>
+          <th className={TABLE_HEADER_TH}>Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -123,35 +174,39 @@ function BillingInvoiceTable({ rows }: { rows: InvoiceListRow[] }) {
           </tr>
         ) : (
           rows.map((inv) => {
-            const { guest, room } = guestRoomFromInvoice(inv);
+            const { guest, room } = guestRoomFromInvoice(inv, guestLookup);
             return (
               <tr
                 key={inv.id}
-                className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
+                className={`${TABLE_BODY_ROW} last:border-b-0`}
               >
                 <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                   {inv.issued_at
                     ? new Date(inv.issued_at).toLocaleString()
                     : "—"}
                 </td>
-                <td className="px-4 py-3 font-medium text-gray-900">{guest}</td>
+                <td className="px-4 py-3 font-medium text-gray-900">
+                  {invoiceGuestCellLabel(guest)}
+                </td>
                 <td className="px-4 py-3 text-gray-700">{room}</td>
-                <td className="px-4 py-3 tabular-nums text-gray-900">
+                <td className="px-4 py-3 font-medium tabular-nums text-indigo-900">
                   AED {Number(inv.grand_total).toFixed(2)}
                 </td>
                 <td className="px-4 py-3 text-gray-700">
-                  {inv.payment_status ?? "—"}
+                  <span className={paymentStatusPillClass(inv.payment_status)}>
+                    {inv.payment_status?.trim() || "—"}
+                  </span>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-3">
                     <Link
-                      className="text-sm font-medium text-teal-600 transition-all duration-200 hover:text-teal-800 hover:underline"
+                      className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                       href={`/billing/invoice/${inv.id}`}
                     >
                       View invoice
                     </Link>
                     <Link
-                      className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:underline"
+                      className="text-sm font-medium text-gray-700 transition-all duration-200 hover:text-cyan-800 hover:underline"
                       href={`/invoices/${inv.id}`}
                     >
                       Receipt

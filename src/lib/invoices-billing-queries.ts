@@ -134,7 +134,7 @@ export async function getInvoiceBillingDetailById(
   const { data: inv, error: invErr } = await supabase
     .from("invoices")
     .select(
-      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, bookings(check_in_date, check_out_date, total_amount, guests(full_name, email, phone, id_document), rooms(room_number, room_type, nightly_rate))",
+      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, bookings(guest_id, check_in_date, check_out_date, total_amount, guests(full_name, email, phone, id_document), rooms(room_number, room_type, nightly_rate))",
     )
     .eq("id", invoiceId)
     .maybeSingle();
@@ -151,6 +151,7 @@ export async function getInvoiceBillingDetailById(
   const b0 = Array.isArray(inv.bookings) ? inv.bookings[0] : inv.bookings;
   const b = b0 as
     | {
+        guest_id?: string | null;
         check_in_date: string;
         check_out_date: string;
         total_amount: number | null;
@@ -161,9 +162,37 @@ export async function getInvoiceBillingDetailById(
     | undefined;
   if (!b) return null;
 
-  const guest = unwrapGuest(
+  let guest = unwrapGuest(
     b.guests as Parameters<typeof unwrapGuest>[0],
   );
+  const gid =
+    b.guest_id != null && String(b.guest_id).trim() !== ""
+      ? String(b.guest_id)
+      : null;
+  if (
+    gid &&
+    (!guest || !String(guest.full_name ?? "").trim())
+  ) {
+    const { data: guestRow, error: gErr } = await supabase
+      .from("guests")
+      .select("full_name, email, phone, id_document")
+      .eq("id", gid)
+      .maybeSingle();
+    if (!gErr && guestRow) {
+      guest = {
+        full_name: String((guestRow as { full_name: string }).full_name ?? ""),
+        email: String((guestRow as { email: string }).email ?? ""),
+        phone:
+          (guestRow as { phone: string | null }).phone != null
+            ? String((guestRow as { phone: string | null }).phone)
+            : null,
+        id_document:
+          (guestRow as { id_document: string | null }).id_document != null
+            ? String((guestRow as { id_document: string | null }).id_document)
+            : null,
+      };
+    }
+  }
   const room = unwrapRoom(
     b.rooms as Parameters<typeof unwrapRoom>[0],
   );
@@ -295,7 +324,7 @@ export async function getBillingExportRows(): Promise<BillingCsvRow[]> {
   const { data: invoices, error: invErr } = await supabase
     .from("invoices")
     .select(
-      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, bookings(check_in_date, check_out_date, total_amount, guests(full_name, email), rooms(room_number, room_type, nightly_rate))",
+      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, bookings(guest_id, check_in_date, check_out_date, total_amount, guests(full_name, email), rooms(room_number, room_type, nightly_rate))",
     )
     .order("issued_at", { ascending: false });
 
@@ -308,6 +337,38 @@ export async function getBillingExportRows(): Promise<BillingCsvRow[]> {
     const ps = String(inv.payment_status ?? "").toLowerCase();
     return ps === "pending" || ps === "paid";
   });
+
+  const guestIdsForCsv = [
+    ...new Set(
+      rows
+        .map((inv) => {
+          const b0 = Array.isArray(inv.bookings) ? inv.bookings[0] : inv.bookings;
+          const gid = (b0 as { guest_id?: string | null } | null)?.guest_id;
+          return gid != null && String(gid).trim() !== ""
+            ? String(gid)
+            : null;
+        })
+        .filter((id): id is string => id != null),
+    ),
+  ];
+
+  const guestEmailById = new Map<string, { full_name: string; email: string }>();
+  if (guestIdsForCsv.length > 0) {
+    const { data: guestRows, error: gErr } = await supabase
+      .from("guests")
+      .select("id, full_name, email")
+      .in("id", guestIdsForCsv);
+    if (gErr) {
+      console.error("getBillingExportRows: guests lookup failed", gErr);
+    } else {
+      for (const gr of guestRows ?? []) {
+        guestEmailById.set(String((gr as { id: string }).id), {
+          full_name: String((gr as { full_name: string }).full_name ?? ""),
+          email: String((gr as { email: string }).email ?? ""),
+        });
+      }
+    }
+  }
 
   const bookingIds = [
     ...new Set(
@@ -345,6 +406,7 @@ export async function getBillingExportRows(): Promise<BillingCsvRow[]> {
     const b0 = Array.isArray(inv.bookings) ? inv.bookings[0] : inv.bookings;
     const b = b0 as
       | {
+          guest_id?: string | null;
           check_in_date: string;
           check_out_date: string;
           total_amount: number | null;
@@ -356,6 +418,17 @@ export async function getBillingExportRows(): Promise<BillingCsvRow[]> {
     const guest = unwrapGuest(
       b?.guests as Parameters<typeof unwrapGuest>[0],
     );
+    const gid =
+      b?.guest_id != null && String(b.guest_id).trim() !== ""
+        ? String(b.guest_id)
+        : null;
+    const fromLookup = gid ? guestEmailById.get(gid) : undefined;
+    const guestFullName =
+      (fromLookup?.full_name && fromLookup.full_name.trim()) ||
+      guest?.full_name ||
+      "";
+    const guestEmailVal =
+      (fromLookup?.email && fromLookup.email.trim()) || guest?.email || "";
     const room = unwrapRoom(
       b?.rooms as Parameters<typeof unwrapRoom>[0],
     );
@@ -365,8 +438,8 @@ export async function getBillingExportRows(): Promise<BillingCsvRow[]> {
 
     out.push({
       invoice_id: String(inv.id),
-      guest_full_name: guest?.full_name ?? "",
-      guest_email: guest?.email ?? "",
+      guest_full_name: guestFullName,
+      guest_email: guestEmailVal,
       check_in: b ? String(b.check_in_date) : "",
       check_out: b ? String(b.check_out_date) : "",
       room_number: room?.room_number ?? "",

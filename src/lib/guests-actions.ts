@@ -85,6 +85,88 @@ export async function createGuestAction(formData: FormData): Promise<void> {
 }
 
 /**
+ * D1 - DESCRIBE: Creates a guest from a modal without redirecting—returns the new row id for immediate booking linkage.
+ * D2 - DECIDE: Same uniqueness rules as `createGuestAction`; used by the booking form so reception never leaves the ledger.
+ * D3 - DESIGN: JSON result contract; revalidates guest and booking routes on success.
+ */
+export async function createGuestQuickAction(input: {
+  fullName: string;
+  email: string;
+  phone?: string;
+  nationalId: string;
+  idDocument?: string;
+}): Promise<{ ok: true; guestId: string } | { ok: false; message: string }> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, message: "Not signed in." };
+  }
+
+  const fullName = input.fullName.trim();
+  const email = input.email.trim().toLowerCase();
+  const phone = (input.phone ?? "").trim();
+  const nationalId = input.nationalId.trim();
+  const idDocument = (input.idDocument ?? "").trim();
+
+  if (!fullName) {
+    return { ok: false, message: "Full name is required." };
+  }
+  if (!email) {
+    return { ok: false, message: "Email is required." };
+  }
+  if (!nationalId) {
+    return { ok: false, message: "National ID is required." };
+  }
+
+  const supabase = getSupabaseServer();
+
+  const { data: emailTaken } = await supabase
+    .from("guests")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
+
+  if (emailTaken) {
+    return { ok: false, message: "A guest with this email already exists." };
+  }
+
+  const { data: nidTaken } = await supabase
+    .from("guests")
+    .select("id")
+    .eq("national_id", nationalId)
+    .maybeSingle();
+
+  if (nidTaken) {
+    return { ok: false, message: "A guest with this national ID already exists." };
+  }
+
+  const { data: inserted, error } = await supabase
+    .from("guests")
+    .insert({
+      full_name: fullName,
+      email,
+      phone: phone === "" ? null : phone,
+      national_id: nationalId,
+      id_document: idDocument === "" ? null : idDocument,
+      updated_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+
+  if (error || !inserted?.id) {
+    console.error("createGuestQuickAction: insert failed", error);
+    if (error?.code === "23505") {
+      return { ok: false, message: "Duplicate email or national ID." };
+    }
+    return { ok: false, message: "Could not create guest." };
+  }
+
+  revalidatePath("/guests");
+  revalidatePath("/bookings");
+  return { ok: true, guestId: String(inserted.id) };
+}
+
+/**
  * D1 - DESCRIBE: Updates guest profile fields while preserving unique email and national ID across other rows.
  * D2 - DECIDE: Edits happen during check-in corrections; the same uniqueness rules as create must apply.
  * D3 - DESIGN: Hidden `id`; optional phone/id_document; redirects like create.

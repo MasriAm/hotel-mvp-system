@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { findOverlappingBookingId } from "./bookings-actions";
 import { sumResolvedServiceChargesForBooking } from "./services-actions";
 import { getSupabaseServer } from "./supabase-server";
 import { supabase } from "./supabase";
@@ -102,6 +104,19 @@ export async function createBookingWithCalculatedTotal(input: {
       };
     }
 
+    const overlapId = await findOverlappingBookingId({
+      roomId: input.roomId,
+      checkInDate: input.checkInDate,
+      checkOutDate: input.checkOutDate,
+    });
+    if (overlapId) {
+      return {
+        ok: false,
+        message:
+          "This room already has an overlapping reservation for those dates. Choose another room or different dates.",
+      };
+    }
+
     const nights = calculateStayNights(input.checkInDate, input.checkOutDate);
     const nightlyRate = resolveNightlyRate(room.room_type, Number(room.nightly_rate));
     const totalAmount = Math.round(nightlyRate * nights * 100) / 100;
@@ -137,6 +152,12 @@ export async function createBookingWithCalculatedTotal(input: {
       console.error("createBookingWithCalculatedTotal: room status update failed", roomUpdateError);
       return { ok: false, message: "Booking created but room status could not be updated." };
     }
+
+    revalidatePath("/bookings");
+    revalidatePath("/calendar");
+    revalidatePath("/rooms");
+    revalidatePath("/guests");
+    revalidatePath("/dashboard");
 
     return {
       ok: true,

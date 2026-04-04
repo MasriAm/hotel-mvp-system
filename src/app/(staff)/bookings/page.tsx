@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { BookingForm } from "@/components/bookings/BookingForm";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
+import { getGuests } from "@/lib/guests-queries";
+import { getRooms } from "@/lib/rooms-queries";
 import {
   getBookingsForList,
   guestRoomFromBooking,
@@ -66,7 +69,7 @@ function bookingExportPayload(rows: BookingListRow[]) {
 /**
  * D1 - DESCRIBE: Bookings ledger with stay overlap date filter, guest links, status pills, and CSV export.
  * D2 - DECIDE: Operations cross-checks this list against the calendar during the demo.
- * D3 - DESIGN: `searchParams` drives `parseBookingDateRangeParams`; `Suspense` wraps `DateRangeFilter`; exports `guestRoomFromBooking` labels.
+ * D3 - DESIGN: `BookingForm` loads guest + room options; `searchParams` drives `parseBookingDateRangeParams`; `Suspense` wraps `DateRangeFilter`.
  */
 export default async function BookingsPage({
   searchParams,
@@ -80,8 +83,24 @@ export default async function BookingsPage({
     from || undefined,
     to || undefined,
   );
-  const bookings = await getBookingsForList(range);
+  const [bookings, guestRows, roomRows] = await Promise.all([
+    getBookingsForList(range),
+    getGuests(),
+    getRooms(),
+  ]);
   const { headers, rows } = bookingExportPayload(bookings);
+  const guestOptions = guestRows.map((g) => ({
+    id: g.id,
+    full_name: g.full_name,
+    email: g.email,
+  }));
+  const availableRooms = roomRows
+    .filter((r) => r.status === "available")
+    .map((r) => ({
+      id: r.id,
+      room_number: r.room_number,
+      room_type: r.room_type,
+    }));
   const stamp = new Date().toISOString().slice(0, 10);
   const filename = `bookings-${stamp}.csv`;
 
@@ -95,6 +114,8 @@ export default async function BookingsPage({
           Stays with optional date overlap filter (range applies to nights that touch the window).
         </p>
       </div>
+
+      <BookingForm guests={guestOptions} availableRooms={availableRooms} />
 
       <Suspense
         fallback={
@@ -186,7 +207,7 @@ export default async function BookingsPage({
                     >
                       <td className="px-4 py-3">
                         <Link
-                          className="font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline"
+                          className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                           href={`/guests/${b.guest_id}`}
                         >
                           {guest}

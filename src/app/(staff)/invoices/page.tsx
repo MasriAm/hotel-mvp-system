@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
 import {
+  invoiceGuestCellLabel,
+  paymentStatusPillClass,
+} from "@/lib/invoice-payment-status-styles";
+import {
   getInvoicesForList,
   guestRoomFromInvoice,
   parseInvoiceDateRangeParams,
@@ -10,20 +14,6 @@ import {
 } from "@/lib/invoices-list-queries";
 
 type Search = { from?: string; to?: string };
-
-/**
- * D1 - DESCRIBE: Maps invoice `payment_status` to bordered pill classes matching finance semantics (paid vs pending).
- * D2 - DECIDE: Ledger readers spot settlement state at a glance without reading raw strings.
- * D3 - DESIGN: Case-insensitive; null/unknown falls back to neutral gray pill styling.
- */
-function paymentStatusClass(status: string | null): string {
-  const s = String(status ?? "").toLowerCase();
-  if (s === "paid")
-    return "inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800";
-  if (s === "pending")
-    return "inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800";
-  return "inline-flex rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-xs font-medium text-gray-700";
-}
 
 /**
  * D1 - DESCRIBE: Formats an invoice `issued_at` timestamp for table cells and CSV exports in the staff locale.
@@ -42,9 +32,12 @@ function formatIssuedAt(iso: string | null): string {
 /**
  * D1 - DESCRIBE: Builds parallel string arrays for `DownloadCsvButton` from loaded invoice rows (aligned with the visible table).
  * D2 - DECIDE: Download must never include columns the table does not show—judges compare screen to file.
- * D3 - DESIGN: Maps `InvoiceListRow` via `guestRoomFromInvoice`; same order as `<thead>`.
+ * D3 - DESIGN: Maps `InvoiceListRow` via `guestRoomFromInvoice` with `guestLookup`; same order as `<thead>`.
  */
-function invoiceExportPayload(rows: InvoiceListRow[]) {
+function invoiceExportPayload(
+  rows: InvoiceListRow[],
+  guestLookup: Map<string, string>,
+) {
   const headers = [
     "Invoice ID",
     "Issued at",
@@ -57,7 +50,7 @@ function invoiceExportPayload(rows: InvoiceListRow[]) {
     "Booking ID",
   ];
   const data = rows.map((inv) => {
-    const { guest, room } = guestRoomFromInvoice(inv);
+    const { guest, room } = guestRoomFromInvoice(inv, guestLookup);
     return [
       inv.id,
       formatIssuedAt(inv.issued_at),
@@ -76,7 +69,7 @@ function invoiceExportPayload(rows: InvoiceListRow[]) {
 /**
  * D1 - DESCRIBE: Read-only invoices ledger with URL-driven date bounds, CSV export, and joined guest/room labels.
  * D2 - DECIDE: Finance needs the same filters as the bookings list to reconcile folios without a spreadsheet export first.
- * D3 - DESIGN: Awaits `searchParams`; `Suspense` wraps `DateRangeFilter`; maps `getInvoicesForList` to table + export props.
+ * D3 - DESIGN: Awaits `searchParams`; `Suspense` wraps `DateRangeFilter`; `guestLookup` + `invoiceGuestCellLabel` / `paymentStatusPillClass` for cells.
  */
 export default async function InvoicesPage({
   searchParams,
@@ -90,8 +83,8 @@ export default async function InvoicesPage({
     from || undefined,
     to || undefined,
   );
-  const invoices = await getInvoicesForList(range);
-  const { headers, rows } = invoiceExportPayload(invoices);
+  const { invoices, guestLookup } = await getInvoicesForList(range);
+  const { headers, rows } = invoiceExportPayload(invoices, guestLookup);
   const stamp = new Date().toISOString().slice(0, 10);
   const filename = `invoices-${stamp}.csv`;
 
@@ -194,7 +187,10 @@ export default async function InvoicesPage({
                 </tr>
               ) : (
                 invoices.map((inv) => {
-                  const { guest, room } = guestRoomFromInvoice(inv);
+                  const { guest, room } = guestRoomFromInvoice(
+                    inv,
+                    guestLookup,
+                  );
                   return (
                     <tr
                       key={inv.id}
@@ -204,20 +200,18 @@ export default async function InvoicesPage({
                         {formatIssuedAt(inv.issued_at)}
                       </td>
                       <td className="px-4 py-3 font-medium text-gray-900">
-                        {guest}
+                        {invoiceGuestCellLabel(guest)}
                       </td>
                       <td className="px-4 py-3 text-gray-700">{room}</td>
                       <td className="px-4 py-3 tabular-nums text-gray-900">
                         ${Number(inv.grand_total).toFixed(2)}
                       </td>
                       <td className="px-4 py-3 text-gray-700">
-                        {inv.payment_status ? (
-                          <span className={paymentStatusClass(inv.payment_status)}>
-                            {inv.payment_status}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
+                        <span
+                          className={paymentStatusPillClass(inv.payment_status)}
+                        >
+                          {inv.payment_status?.trim() || "—"}
+                        </span>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-gray-600">
                         {inv.booking_id ?? "—"}
@@ -231,7 +225,7 @@ export default async function InvoicesPage({
                             Billing view
                           </Link>
                           <Link
-                            className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline"
+                            className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                             href={`/invoices/${inv.id}`}
                           >
                             Receipt

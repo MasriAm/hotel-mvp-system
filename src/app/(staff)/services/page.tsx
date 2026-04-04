@@ -3,6 +3,13 @@ import {
   fetchResolvedServiceRequests,
   resolveServiceRequestFromForm,
 } from "@/lib/services-actions";
+import {
+  ACTION_RESOLVE,
+  CARD_SHELL,
+  INPUT_FIELD,
+  TABLE_BODY_ROW,
+  TABLE_HEADER_TH,
+} from "@/lib/ui-classes";
 
 export const dynamic = "force-dynamic";
 
@@ -100,33 +107,21 @@ export default async function ServicesPage({
         </div>
       ) : null}
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
+      <section className={`${CARD_SHELL} p-6 sm:p-8`}>
         <h2 className="text-lg font-semibold text-gray-900">Pending</h2>
         <p className="mt-1 text-sm text-gray-500">
           Oldest first. Enter the agreed charge when closing the ticket.
         </p>
         <div className="mt-6 overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
           <table className="min-w-full text-left text-sm text-gray-800">
-            <thead className="bg-gray-50/80">
+            <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Guest
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Room
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Category
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Note
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Time
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Resolve
-                </th>
+                <th className={TABLE_HEADER_TH}>Guest</th>
+                <th className={TABLE_HEADER_TH}>Room</th>
+                <th className={TABLE_HEADER_TH}>Category</th>
+                <th className={TABLE_HEADER_TH}>Note</th>
+                <th className={TABLE_HEADER_TH}>Time</th>
+                <th className={TABLE_HEADER_TH}>Resolve</th>
               </tr>
             </thead>
             <tbody>
@@ -152,7 +147,7 @@ export default async function ServicesPage({
                 pending.map((row) => (
                   <tr
                     key={row.id}
-                    className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
+                    className={`${TABLE_BODY_ROW} last:border-b-0`}
                   >
                     <td className="px-4 py-3 font-medium text-gray-900">
                       {row.guestDisplayName}
@@ -172,7 +167,7 @@ export default async function ServicesPage({
                     <td className="px-4 py-3">
                       <form
                         action={resolveServiceRequestFromForm}
-                        className="flex flex-wrap items-end gap-2"
+                        className="flex flex-wrap items-center gap-2"
                       >
                         <input type="hidden" name="request_id" value={row.id} />
                         <label className="sr-only" htmlFor={`amt-${row.id}`}>
@@ -186,12 +181,9 @@ export default async function ServicesPage({
                           min="0"
                           required
                           placeholder="0.00"
-                          className="w-28 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm tabular-nums shadow-sm ring-1 ring-gray-900/5"
+                          className={`${INPUT_FIELD} w-28 px-2 py-1.5 tabular-nums`}
                         />
-                        <button
-                          type="submit"
-                          className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-200 hover:bg-slate-800 active:scale-[0.98]"
-                        >
+                        <button type="submit" className={ACTION_RESOLVE}>
                           Resolve
                         </button>
                       </form>
@@ -204,33 +196,21 @@ export default async function ServicesPage({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
+      <section className={`${CARD_SHELL} p-6 sm:p-8`}>
         <h2 className="text-lg font-semibold text-gray-900">Resolved logs</h2>
         <p className="mt-1 text-sm text-gray-500">
           Charges feed into checkout subtotal + tax.
         </p>
         <div className="mt-6 overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
           <table className="min-w-full text-left text-sm text-gray-800">
-            <thead className="bg-gray-50/80">
+            <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Guest
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Room
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Category
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Note
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Charge
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Resolved
-                </th>
+                <th className={TABLE_HEADER_TH}>Guest</th>
+                <th className={TABLE_HEADER_TH}>Room</th>
+                <th className={TABLE_HEADER_TH}>Category</th>
+                <th className={TABLE_HEADER_TH}>Note</th>
+                <th className={TABLE_HEADER_TH}>Charge</th>
+                <th className={TABLE_HEADER_TH}>Resolved</th>
               </tr>
             </thead>
             <tbody>
@@ -256,7 +236,7 @@ export default async function ServicesPage({
                 resolved.map((row) => (
                   <tr
                     key={row.id}
-                    className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
+                    className={`${TABLE_BODY_ROW} last:border-b-0`}
                   >
                     <td className="px-4 py-3 font-medium text-gray-900">
                       {row.guestDisplayName}

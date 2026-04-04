@@ -64,7 +64,7 @@ function guestRoomFromInvoiceEmbed(bookings: unknown): {
 /**
  * D1 - DESCRIBE: Loads one invoice with booking embed and resolved `service_requests` rows for a printable-style receipt.
  * D2 - DECIDE: Line items prove how room + extras became the stored subtotal/tax split at checkout.
- * D3 - DESIGN: `invoiceId` PK lookup; second query for `service_requests` by `booking_id`; returns `null` if invoice missing.
+ * D3 - DESIGN: `invoiceId` PK lookup; falls back to `guests` by `bookings.guest_id` when nested `guests` embed is empty.
  */
 export async function getInvoiceReceiptById(
   invoiceId: string,
@@ -73,7 +73,7 @@ export async function getInvoiceReceiptById(
   const { data: inv, error: invErr } = await supabase
     .from("invoices")
     .select(
-      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, bookings(total_amount, guests(full_name), rooms(room_number))",
+      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, bookings(guest_id, total_amount, guests(full_name), rooms(room_number))",
     )
     .eq("id", invoiceId)
     .maybeSingle();
@@ -87,9 +87,26 @@ export async function getInvoiceReceiptById(
   const bookingId = inv.booking_id as string | null;
   if (!bookingId) return null;
 
-  const { guestName, roomNumber, roomSubtotal } = guestRoomFromInvoiceEmbed(
-    inv.bookings,
-  );
+  const { guestName: embedGuestName, roomNumber, roomSubtotal } =
+    guestRoomFromInvoiceEmbed(inv.bookings);
+
+  const b0 = Array.isArray(inv.bookings) ? inv.bookings[0] : inv.bookings;
+  const bookGuestId = (b0 as { guest_id?: string | null } | null)?.guest_id;
+  let guestName = embedGuestName;
+  if (
+    (guestName === "—" || !guestName.trim()) &&
+    bookGuestId != null &&
+    String(bookGuestId).trim() !== ""
+  ) {
+    const { data: gRow, error: gErr } = await supabase
+      .from("guests")
+      .select("full_name")
+      .eq("id", String(bookGuestId))
+      .maybeSingle();
+    if (!gErr && gRow && (gRow as { full_name: string }).full_name) {
+      guestName = String((gRow as { full_name: string }).full_name);
+    }
+  }
 
   const { data: svcRows, error: svcErr } = await supabase
     .from("service_requests")

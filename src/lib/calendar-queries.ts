@@ -2,12 +2,16 @@ import { getSupabaseServer } from "./supabase-server";
 
 export type CalendarBookingRow = {
   id: string;
+  room_id: string;
   check_in_date: string;
   check_out_date: string;
   status: string;
   guest_id: string;
   /** PostgREST may return a single object or a one-element array for FK embeds. */
-  rooms: { room_number: string } | { room_number: string }[] | null;
+  rooms:
+    | { room_number: string; room_type?: string }
+    | { room_number: string; room_type?: string }[]
+    | null;
   guests: { full_name: string } | { full_name: string }[] | null;
 };
 
@@ -73,7 +77,7 @@ export async function getBookingsForCalendarMonth(
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      "id, check_in_date, check_out_date, status, guest_id, rooms(room_number), guests(full_name)",
+      "id, room_id, check_in_date, check_out_date, status, guest_id, rooms(room_number, room_type), guests(full_name)",
     )
     .lte("check_in_date", monthEnd)
     .gt("check_out_date", monthStart);
