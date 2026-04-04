@@ -1,3 +1,4 @@
+import { DemoModeBanner } from "@/components/dashboard/DemoModeBanner";
 import { StaffNav } from "@/components/StaffNav";
 import { StaffHeaderBar } from "@/components/staff/StaffHeaderBar";
 import { StaffOperationsSync } from "@/components/staff/StaffOperationsSync";
@@ -25,6 +26,7 @@ export default async function StaffLayout({
         <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/85 px-4 py-3 shadow-[0_8px_30px_rgb(0,0,0,0.03)] backdrop-blur-lg sm:px-6 lg:px-10">
           <StaffHeaderBar initialCurrency={currency} />
         </header>
+        <DemoModeBanner />
         <main className="min-h-screen flex-1 overflow-x-auto px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>

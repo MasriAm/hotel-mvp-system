@@ -30,7 +30,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("hms_session")?.value;
 
-  if (pathname.startsWith("/guest-portal")) {
+  if (pathname.startsWith("/guest-portal") || pathname.startsWith("/book")) {
     return withCurrencyCookie(request, NextResponse.next());
   }
 
@@ -39,6 +39,7 @@ export async function middleware(request: NextRequest) {
     if (
       pathname.startsWith("/login") ||
       pathname === "/" ||
+      pathname.startsWith("/book") ||
       (!pathname.startsWith("/dashboard") &&
         !pathname.startsWith("/rooms") &&
         !pathname.startsWith("/guests") &&
@@ -138,6 +139,8 @@ export const config = {
     "/admin/:path*",
     "/guest-portal",
     "/guest-portal/:path*",
+    "/book",
+    "/book/:path*",
     "/services",
     "/services/:path*",
   ],

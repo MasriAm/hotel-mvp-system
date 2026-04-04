@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { requireSession } from "./auth";
 import { findOverlappingBookingId } from "./bookings-actions";
 import { staffTodayYmd } from "./date-staff";
+import { fetchValidPromoRow } from "./promo-actions";
 import { sumResolvedServiceChargesForBooking } from "./services-actions";
 import { getSupabaseServer } from "./supabase-server";
-import { supabase } from "./supabase";
 
 function revalidateStaffOpsPaths() {
   revalidatePath("/bookings");
@@ -77,9 +77,9 @@ function resolveNightlyRate(roomType: string, nightlyRateFromDb: number): number
 }
 
 /**
- * D1 - DESCRIBE: Creates a booking row with `total_amount` = nightly rate × night count, and reserves the room when it is free.
- * D2 - DECIDE: Core revenue path for the hotel MVP; must block maintenance/occupied rooms so double-booking cannot happen on stage.
- * D3 - DESIGN: Loads `rooms` by id, validates status is `available`, computes nights and total, inserts into `bookings` as `checked_in`, then sets room to `occupied` so check-out can invoice without a separate check-in action in the MVP demo.
+ * D1 - DESCRIBE: Creates a booking with room folio = (nightly × nights) minus optional promo %; tax is applied at checkout only.
+ * D2 - DECIDE: `instant` = staff walk-in (`checked_in` + room occupied); `reservation` = public `/book` (`confirmed`, room stays available until check-in).
+ * D3 - DESIGN: Promo discount is applied to gross room charges before persistence; amounts stay in local AED until display conversion.
  */
 export async function createBookingWithCalculatedTotal(input: {
   roomId: string;
@@ -87,13 +87,17 @@ export async function createBookingWithCalculatedTotal(input: {
   checkInDate: string;
   checkOutDate: string;
   specialRequests?: string | null;
+  promoCode?: string | null;
+  bookingKind?: "instant" | "reservation";
 }): Promise<
   | { ok: true; bookingId: string; totalAmount: number; nights: number }
   | { ok: false; message: string }
 > {
   try {
-    // Load room: we need type, rate, and operational status before writing a booking.
-    const { data: room, error: roomError } = await supabase
+    const db = getSupabaseServer();
+    const kind = input.bookingKind ?? "instant";
+
+    const { data: room, error: roomError } = await db
       .from("rooms")
       .select("id, room_type, nightly_rate, status")
       .eq("id", input.roomId)
@@ -130,21 +134,50 @@ export async function createBookingWithCalculatedTotal(input: {
 
     const nights = calculateStayNights(input.checkInDate, input.checkOutDate);
     const nightlyRate = resolveNightlyRate(room.room_type, Number(room.nightly_rate));
-    const totalAmount = Math.round(nightlyRate * nights * 100) / 100;
+    const grossRoom = Math.round(nightlyRate * nights * 100) / 100;
 
-    // Insert booking: store the computed total so check-out and invoices stay consistent.
-    const { data: booking, error: bookingError } = await supabase
+    let promoCodeStored: string | null = null;
+    let promoDiscountPercent: number | null = null;
+    let discountAmount = 0;
+
+    const rawPromo = input.promoCode?.trim();
+    if (rawPromo) {
+      const promoRow = await fetchValidPromoRow(rawPromo);
+      if (!promoRow) {
+        return {
+          ok: false,
+          message: "This promo code is not valid or has expired.",
+        };
+      }
+      promoCodeStored = promoRow.code;
+      promoDiscountPercent = Number(promoRow.discount_percent);
+      if (promoDiscountPercent > 0) {
+        discountAmount =
+          Math.round(grossRoom * (promoDiscountPercent / 100) * 100) / 100;
+      }
+    }
+
+    const totalAmount = Math.round((grossRoom - discountAmount) * 100) / 100;
+    if (totalAmount < 0) {
+      return { ok: false, message: "Invalid price after discount." };
+    }
+
+    const insertRow: Record<string, unknown> = {
+      room_id: input.roomId,
+      guest_id: input.guestId,
+      check_in_date: input.checkInDate,
+      check_out_date: input.checkOutDate,
+      status: kind === "reservation" ? "confirmed" : "checked_in",
+      total_amount: totalAmount,
+      special_requests: input.specialRequests ?? null,
+      promo_code: promoCodeStored,
+      promo_discount_amount: discountAmount > 0 ? discountAmount : null,
+      promo_discount_percent: promoDiscountPercent,
+    };
+
+    const { data: booking, error: bookingError } = await db
       .from("bookings")
-      .insert({
-        room_id: input.roomId,
-        guest_id: input.guestId,
-        check_in_date: input.checkInDate,
-        check_out_date: input.checkOutDate,
-        // checked_in: MVP walk-in flow — guest is on site; production would use confirmed + a dedicated check-in step.
-        status: "checked_in",
-        total_amount: totalAmount,
-        special_requests: input.specialRequests ?? null,
-      })
+      .insert(insertRow)
       .select("id")
       .single();
 
@@ -153,15 +186,16 @@ export async function createBookingWithCalculatedTotal(input: {
       return { ok: false, message: "Could not create booking." };
     }
 
-    // Reserve the room for this stay so the front desk sees it as taken.
-    const { error: roomUpdateError } = await supabase
-      .from("rooms")
-      .update({ status: "occupied", updated_at: new Date().toISOString() })
-      .eq("id", input.roomId);
+    if (kind !== "reservation") {
+      const { error: roomUpdateError } = await db
+        .from("rooms")
+        .update({ status: "occupied", updated_at: new Date().toISOString() })
+        .eq("id", input.roomId);
 
-    if (roomUpdateError) {
-      console.error("createBookingWithCalculatedTotal: room status update failed", roomUpdateError);
-      return { ok: false, message: "Booking created but room status could not be updated." };
+      if (roomUpdateError) {
+        console.error("createBookingWithCalculatedTotal: room status update failed", roomUpdateError);
+        return { ok: false, message: "Booking created but room status could not be updated." };
+      }
     }
 
     revalidateStaffOpsPaths();
@@ -455,6 +489,7 @@ export async function placeRoomInMaintenance(input: {
   status?: string;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
+    const db = getSupabaseServer();
     const reason = input.reason.trim();
     if (!reason) {
       return { ok: false, message: "Maintenance reason is required." };
@@ -472,7 +507,7 @@ export async function placeRoomInMaintenance(input: {
 
     const status = input.status?.trim() || "in_progress";
 
-    const { data: room, error: roomError } = await supabase
+    const { data: room, error: roomError } = await db
       .from("rooms")
       .select("id")
       .eq("id", input.roomId)
@@ -486,7 +521,7 @@ export async function placeRoomInMaintenance(input: {
       return { ok: false, message: "Room not found." };
     }
 
-    const { error: logError } = await supabase.from("maintenance_logs").insert({
+    const { error: logError } = await db.from("maintenance_logs").insert({
       room_id: input.roomId,
       reason,
       start_date: startDate,
@@ -499,7 +534,7 @@ export async function placeRoomInMaintenance(input: {
       return { ok: false, message: "Could not log maintenance." };
     }
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await db
       .from("rooms")
       .update({ status: "maintenance", updated_at: new Date().toISOString() })
       .eq("id", input.roomId);

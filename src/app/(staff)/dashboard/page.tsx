@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DashboardArrivalDepartureCards } from "@/components/dashboard/DashboardArrivalDepartureCards";
+import { DashboardFloorPlan } from "@/components/dashboard/DashboardFloorPlan";
 import { DashboardRoomStatus } from "@/components/dashboard/DashboardRoomStatus";
 import { DashboardWidgetCharts } from "@/components/dashboard/DashboardWidgetCharts";
 import { MaterialIcon } from "@/components/MaterialIcon";
@@ -115,6 +116,8 @@ export default async function DashboardPage({
         </div>
         <RefreshPageButton />
       </div>
+
+      <DashboardFloorPlan rooms={roomRows} />
 
       <section className={`${CARD_SHELL} p-6 sm:p-8`}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

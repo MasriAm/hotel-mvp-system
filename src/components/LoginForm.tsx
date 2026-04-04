@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { loginAction } from "@/lib/auth-actions";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import { BTN_PRIMARY_CYAN, CARD_SHELL, INPUT_FIELD } from "@/lib/ui-classes";
@@ -78,6 +79,18 @@ export function LoginForm({ error }: { error?: string }) {
         <button type="submit" className={`${BTN_PRIMARY_CYAN} mt-8 w-full py-3`}>
           Sign in
         </button>
+
+        <div className="mt-8 border-t border-gray-100 pt-8 text-center">
+          <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
+            Guests
+          </p>
+          <Link
+            href="/book"
+            className="mt-3 inline-flex w-full items-center justify-center rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-800 shadow-sm ring-1 ring-gray-900/5 transition-all hover:border-cyan-200 hover:bg-cyan-50/60"
+          >
+            Book now
+          </Link>
+        </div>
       </form>
     </div>
   );

@@ -148,3 +148,21 @@ CREATE TABLE IF NOT EXISTS public.service_requests (
 -- Example staff user (MVP plain password — not production-safe):
 -- INSERT INTO public.app_users (username, password, role)
 -- VALUES ('frontdesk', 'your-plain-password', 'admin');
+
+-- ---------------------------------------------------------------------------
+-- promo_codes (Task 13 — public booking + staff checkout line items)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.promo_codes (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  discount_percent integer NOT NULL CHECK (discount_percent >= 0 AND discount_percent <= 100),
+  expiry_date date NOT NULL,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT promo_codes_pkey PRIMARY KEY (id)
+);
+
+-- Optional: booking-level promo snapshot for invoices (run on existing DBs)
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS promo_code text;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS promo_discount_amount numeric;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS promo_discount_percent integer;

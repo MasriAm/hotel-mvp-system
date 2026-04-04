@@ -134,7 +134,7 @@ export async function getInvoiceBillingDetailById(
   const { data: inv, error: invErr } = await supabase
     .from("invoices")
     .select(
-      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, bookings(guest_id, check_in_date, check_out_date, total_amount, guests(full_name, email, phone, id_document), rooms(room_number, room_type, nightly_rate))",
+      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, bookings(guest_id, check_in_date, check_out_date, total_amount, promo_code, promo_discount_amount, promo_discount_percent, guests(full_name, email, phone, id_document), rooms(room_number, room_type, nightly_rate))",
     )
     .eq("id", invoiceId)
     .maybeSingle();
@@ -155,6 +155,9 @@ export async function getInvoiceBillingDetailById(
         check_in_date: string;
         check_out_date: string;
         total_amount: number | null;
+        promo_code?: string | null;
+        promo_discount_amount?: number | null;
+        promo_discount_percent?: number | null;
         guests: unknown;
         rooms: unknown;
       }
@@ -201,9 +204,19 @@ export async function getInvoiceBillingDetailById(
   const checkOut = String(b.check_out_date);
   const nights = nightsBetween(checkIn, checkOut);
   const roomCharges = Number(b.total_amount ?? 0);
+  const promoDiscount = Math.round(
+    Number(b.promo_discount_amount ?? 0) * 100,
+  ) / 100;
+  const promoCode = b.promo_code ? String(b.promo_code) : null;
+  const promoPct =
+    b.promo_discount_percent != null
+      ? Number(b.promo_discount_percent)
+      : null;
+  const grossRoom =
+    promoDiscount > 0 ? Math.round((roomCharges + promoDiscount) * 100) / 100 : roomCharges;
   const unitNightly =
-    nights > 0 && Number.isFinite(roomCharges)
-      ? Math.round((roomCharges / nights) * 100) / 100
+    nights > 0 && Number.isFinite(grossRoom)
+      ? Math.round((grossRoom / nights) * 100) / 100
       : 0;
 
   const { data: svcRows, error: svcErr } = await supabase
@@ -238,8 +251,22 @@ export async function getInvoiceBillingDetailById(
     description: roomDesc,
     qty: nights,
     unitPrice: unitNightly,
-    total: roomCharges,
+    total: grossRoom,
   });
+
+  if (promoDiscount > 0 && promoCode) {
+    const pctLabel =
+      promoPct != null && Number.isFinite(promoPct)
+        ? `${promoPct}%`
+        : "Promo";
+    lineItems.push({
+      rowNum: rowNum++,
+      description: `Promotional discount (${pctLabel} ${promoCode})`,
+      qty: 1,
+      unitPrice: -promoDiscount,
+      total: -promoDiscount,
+    });
+  }
 
   for (const s of services) {
     const desc = `${categoryLabel(s.category)}${s.note ? ` — ${s.note}` : ""}`;
