@@ -36,6 +36,9 @@ export function StaffNavLinks({ isAdmin }: { isAdmin: boolean }) {
       <Link className={itemClass("/guests")} href="/guests">
         Guests
       </Link>
+      <Link className={itemClass("/calendar")} href="/calendar">
+        Calendar
+      </Link>
       {isAdmin ? (
         <Link className={itemClass("/admin/settings")} href="/admin/settings">
           Admin

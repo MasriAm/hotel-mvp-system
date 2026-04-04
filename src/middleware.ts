@@ -19,6 +19,7 @@ export async function middleware(request: NextRequest) {
       (!pathname.startsWith("/dashboard") &&
         !pathname.startsWith("/rooms") &&
         !pathname.startsWith("/guests") &&
+        !pathname.startsWith("/calendar") &&
         !pathname.startsWith("/admin"))
     ) {
       return NextResponse.next();
@@ -29,7 +30,8 @@ export async function middleware(request: NextRequest) {
   const isProtected =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/rooms") ||
-    pathname.startsWith("/guests");
+    pathname.startsWith("/guests") ||
+    pathname.startsWith("/calendar");
   const isAdmin = pathname.startsWith("/admin");
 
   if (pathname.startsWith("/login")) {
@@ -73,6 +75,8 @@ export const config = {
     "/rooms/:path*",
     "/guests",
     "/guests/:path*",
+    "/calendar",
+    "/calendar/:path*",
     "/admin",
     "/admin/:path*",
   ],

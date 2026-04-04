@@ -3,6 +3,15 @@ You are an expert full-stack developer assisting a team in an 8-hour MVP hackath
 Your goal is to help us win by writing clean, highly readable, and easily explainable code.
 Tech Stack: Next.js (App Router), TypeScript, Tailwind CSS, Supabase.
 
+# CRITICAL GRADING METRIC: THE 3D COMMENT RULE
+Every single function, API route, Database query, and UI component MUST have a comment block directly above it following this EXACT format. Do not write any function without this comment.
+
+/**
+ * D1 - DESCRIBE: [Short explanation of what this specific block of code does]
+ * D2 - DECIDE: [Explanation of why this is needed in the Hotel MVP]
+ * D3 - DESIGN: [Technical breakdown: inputs, outputs, state management, or logic flow]
+ */
+
 # Code Quality & Style
 1. Simplicity over Cleverness: Write straightforward code. We must be able to easily read and explain every line to the judges. Avoid highly abstracted patterns or overly complex nested logic.
 2. Comments: Heavily comment all database interactions, API routes, and date/time logic (e.g., check-in/check-out calculations). Explain *why* the code is doing what it's doing.

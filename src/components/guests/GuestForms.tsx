@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   createGuestAction,
   deleteGuestAction,
@@ -175,9 +176,9 @@ export function GuestEditForm({ guest }: { guest: GuestRecord }) {
 }
 
 /**
- * D1 - DESCRIBE: Tabular list of guests with email, national ID, and row-level delete.
- * D2 - DECIDE: Reception compares this list against ID cards; delete handles bad test rows.
- * D3 - DESIGN: Maps `GuestRecord[]`; modern table chrome consistent with rooms; edit link passes `?edit=` uuid to the page loader.
+ * D1 - DESCRIBE: Tabular list of guests with profile link, email, national ID, edit, and row-level delete.
+ * D2 - DECIDE: Reception opens the guest profile for booking history without hunting UUIDs in the URL bar.
+ * D3 - DESIGN: Maps `GuestRecord[]`; name links to `/guests/[id]`; edit uses `?edit=`; actions column matches rooms table density.
  */
 export function GuestsTable({ guests }: { guests: GuestRecord[] }) {
   if (guests.length === 0) {
@@ -215,7 +216,12 @@ export function GuestsTable({ guests }: { guests: GuestRecord[] }) {
               className="border-b border-gray-50 last:border-b-0"
             >
               <td className="px-4 py-3 font-medium text-gray-900">
-                {g.full_name}
+                <Link
+                  className="text-indigo-600 hover:text-indigo-800 hover:underline"
+                  href={`/guests/${g.id}`}
+                >
+                  {g.full_name}
+                </Link>
               </td>
               <td className="px-4 py-3 text-gray-700">{g.email}</td>
               <td className="px-4 py-3 text-gray-600">{g.national_id ?? "—"}</td>
