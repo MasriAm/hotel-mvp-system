@@ -3,13 +3,17 @@ import { NextResponse } from "next/server";
 import { verifySessionToken } from "@/lib/session-token";
 
 /**
- * D1 - DESCRIBE: Intercepts requests to enforce login for staff routes and admin-only access for `/admin/*`.
- * D2 - DECIDE: Without this, anyone could open `/rooms` directly; staff must not see admin settings without the `admin` role.
- * D3 - DESIGN: Reads `hms_session` JWT from cookies, verifies with `verifySessionToken`, redirects to `/login` or `/dashboard` as needed.
+ * D1 - DESCRIBE: Intercepts requests to enforce login for staff routes, admin-only `/admin/*`, and a public `/guest-portal` bypass.
+ * D2 - DECIDE: Without this, anyone could open `/rooms` directly; the in-room tablet must stay reachable without staff cookies.
+ * D3 - DESIGN: Short-circuits `/guest-portal`; reads `hms_session`, verifies with `verifySessionToken`; protects `/services` with other staff routes.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("hms_session")?.value;
+
+  if (pathname.startsWith("/guest-portal")) {
+    return NextResponse.next();
+  }
 
   const authSecret = process.env.AUTH_SECRET;
   if (!authSecret || authSecret.length < 16) {
@@ -22,6 +26,7 @@ export async function middleware(request: NextRequest) {
         !pathname.startsWith("/bookings") &&
         !pathname.startsWith("/invoices") &&
         !pathname.startsWith("/calendar") &&
+        !pathname.startsWith("/services") &&
         !pathname.startsWith("/admin"))
     ) {
       return NextResponse.next();
@@ -33,7 +38,10 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/rooms") ||
     pathname.startsWith("/guests") ||
-    pathname.startsWith("/calendar");
+    pathname.startsWith("/bookings") ||
+    pathname.startsWith("/invoices") ||
+    pathname.startsWith("/calendar") ||
+    pathname.startsWith("/services");
   const isAdmin = pathname.startsWith("/admin");
 
   if (pathname.startsWith("/login")) {
@@ -85,5 +93,9 @@ export const config = {
     "/calendar/:path*",
     "/admin",
     "/admin/:path*",
+    "/guest-portal",
+    "/guest-portal/:path*",
+    "/services",
+    "/services/:path*",
   ],
 };

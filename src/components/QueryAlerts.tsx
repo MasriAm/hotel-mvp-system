@@ -8,8 +8,9 @@ export function QueryAlerts(props: {
   saved?: boolean;
   deleted?: boolean;
   maintenance?: boolean;
+  resolvedMaintenance?: boolean;
 }) {
-  const { error, saved, deleted, maintenance } = props;
+  const { error, saved, deleted, maintenance, resolvedMaintenance } = props;
 
   if (error) {
     return (
@@ -39,6 +40,13 @@ export function QueryAlerts(props: {
     return (
       <div className="rounded-2xl border border-amber-100 bg-white p-4 text-sm font-medium text-amber-900 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
         Maintenance logged and room marked unavailable for booking.
+      </div>
+    );
+  }
+  if (resolvedMaintenance) {
+    return (
+      <div className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
+        Maintenance resolved. Room is back in inventory.
       </div>
     );
   }

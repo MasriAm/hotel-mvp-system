@@ -1,5 +1,7 @@
 "use server";
 
+import { sumResolvedServiceChargesForBooking } from "./services-actions";
+import { getSupabaseServer } from "./supabase-server";
 import { supabase } from "./supabase";
 
 /** Canonical nightly rates by room category (matches front-desk pricing sheet). */
@@ -152,7 +154,7 @@ export async function createBookingWithCalculatedTotal(input: {
 /**
  * D1 - DESCRIBE: Finalizes a stay by inserting an `invoices` row (subtotal, 15% `tax_amount`, `grand_total`) and marking the booking checked out.
  * D2 - DECIDE: Live Supabase uses `grand_total` (not `total_amount`) and omits `tax_rate`; judges still see subtotal + tax + payable total.
- * D3 - DESIGN: Uses `bookings.total_amount` as subtotal; inserts `subtotal`, `tax_amount`, `grand_total`, `payment_status`; updates booking and room.
+ * D3 - DESIGN: Room folio = `bookings.total_amount` plus summed resolved `service_requests.charge_amount`; 15% tax on combined subtotal; uses `getSupabaseServer` for invoice path consistency with RLS/service writes.
  */
 export async function checkOutAndCreateInvoice(input: {
   bookingId: string;
@@ -167,7 +169,8 @@ export async function checkOutAndCreateInvoice(input: {
   | { ok: false; message: string }
 > {
   try {
-    const { data: booking, error: bookingError } = await supabase
+    const db = getSupabaseServer();
+    const { data: booking, error: bookingError } = await db
       .from("bookings")
       .select("id, room_id, status, total_amount")
       .eq("id", input.bookingId)
@@ -189,7 +192,7 @@ export async function checkOutAndCreateInvoice(input: {
     }
 
     // Idempotency: one invoice per booking when possible.
-    const { data: existingInvoice, error: existingErr } = await supabase
+    const { data: existingInvoice, error: existingErr } = await db
       .from("invoices")
       .select("id")
       .eq("booking_id", booking.id)
@@ -203,19 +206,23 @@ export async function checkOutAndCreateInvoice(input: {
       return { ok: false, message: "This booking already has an invoice." };
     }
 
-    const subtotalRaw = booking.total_amount;
-    if (subtotalRaw === null || subtotalRaw === undefined) {
+    const roomSubtotalRaw = booking.total_amount;
+    if (roomSubtotalRaw === null || roomSubtotalRaw === undefined) {
       return { ok: false, message: "Booking has no subtotal; cannot invoice." };
     }
-    const subtotal = Number(subtotalRaw);
-    if (!Number.isFinite(subtotal) || subtotal < 0) {
+    const roomSubtotal = Number(roomSubtotalRaw);
+    if (!Number.isFinite(roomSubtotal) || roomSubtotal < 0) {
       return { ok: false, message: "Invalid booking total for invoicing." };
     }
+
+    const serviceCharges = await sumResolvedServiceChargesForBooking(booking.id);
+    const subtotal =
+      Math.round((roomSubtotal + serviceCharges) * 100) / 100;
 
     const taxAmount = Math.round(subtotal * INVOICE_TAX_RATE * 100) / 100;
     const grandTotal = Math.round((subtotal + taxAmount) * 100) / 100;
 
-    const { data: invoice, error: invoiceError } = await supabase
+    const { data: invoice, error: invoiceError } = await db
       .from("invoices")
       .insert({
         booking_id: booking.id,
@@ -232,7 +239,7 @@ export async function checkOutAndCreateInvoice(input: {
       return { ok: false, message: "Could not create invoice." };
     }
 
-    const { error: bookingUpdateError } = await supabase
+    const { error: bookingUpdateError } = await db
       .from("bookings")
       .update({ status: "checked_out", updated_at: new Date().toISOString() })
       .eq("id", booking.id);
@@ -242,7 +249,7 @@ export async function checkOutAndCreateInvoice(input: {
       return { ok: false, message: "Invoice created but booking status update failed." };
     }
 
-    const { error: roomUpdateError } = await supabase
+    const { error: roomUpdateError } = await db
       .from("rooms")
       .update({ status: "cleaning", updated_at: new Date().toISOString() })
       .eq("id", booking.room_id);

@@ -96,6 +96,55 @@ CREATE TABLE IF NOT EXISTS public.maintenance_logs (
   CONSTRAINT maintenance_logs_room_id_fkey FOREIGN KEY (room_id) REFERENCES public.rooms (id)
 );
 
+-- Atomically completes open maintenance logs and returns the room to inventory (called from `resolveMaintenanceAction`).
+CREATE OR REPLACE FUNCTION public.resolve_maintenance_for_room(p_room_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE public.maintenance_logs
+  SET status = 'completed',
+      end_date = CURRENT_DATE
+  WHERE room_id = p_room_id
+    AND status = 'in_progress';
+
+  UPDATE public.rooms
+  SET status = 'available',
+      updated_at = now()
+  WHERE id = p_room_id
+    AND status = 'maintenance';
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.resolve_maintenance_for_room(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.resolve_maintenance_for_room(uuid) TO authenticated;
+
+-- Existing project: run the `CREATE OR REPLACE FUNCTION public.resolve_maintenance_for_room` block above in the SQL Editor if staff “Resolve maintenance” returns an RPC error.
+
+-- ---------------------------------------------------------------------------
+-- service_requests (guest tablet requests; staff resolve with charge_amount)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.service_requests (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  booking_id uuid NOT NULL,
+  category text NOT NULL
+    CHECK (category = ANY (ARRAY['food'::text, 'laundry'::text, 'cleaning'::text, 'maintenance'::text])),
+  note text NOT NULL,
+  status text NOT NULL DEFAULT 'pending'::text
+    CHECK (status = ANY (ARRAY['pending'::text, 'resolved'::text])),
+  charge_amount numeric CHECK (charge_amount IS NULL OR charge_amount >= 0::numeric),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  resolved_at timestamp with time zone,
+  CONSTRAINT service_requests_pkey PRIMARY KEY (id),
+  CONSTRAINT service_requests_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings (id) ON DELETE CASCADE
+);
+
+-- Existing Supabase project (already created): allow category `maintenance` — run once in SQL Editor if upgrades fail on insert:
+-- ALTER TABLE public.service_requests DROP CONSTRAINT IF EXISTS service_requests_category_check;
+-- ALTER TABLE public.service_requests ADD CONSTRAINT service_requests_category_check
+--   CHECK (category = ANY (ARRAY['food'::text, 'laundry'::text, 'cleaning'::text, 'maintenance'::text]));
+
 -- Example staff user (MVP plain password — not production-safe):
 -- INSERT INTO public.app_users (username, password, role)
 -- VALUES ('frontdesk', 'your-plain-password', 'admin');

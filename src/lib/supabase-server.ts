@@ -20,3 +20,19 @@ export function getSupabaseServer(): SupabaseClient {
   }
   return createClient(url, key);
 }
+
+/**
+ * D1 - DESCRIBE: Supabase client that uses only the service role key (no anon fallback).
+ * D2 - DECIDE: Staff `/services` queue reads must bypass RLS; anon must never be used for those queries.
+ * D3 - DESIGN: Throws a clear error if `SUPABASE_SERVICE_ROLE_KEY` is unset so misconfiguration surfaces immediately.
+ */
+export function getSupabaseServiceRoleStrict(): SupabaseClient {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url?.trim() || !serviceKey?.trim()) {
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) are required for staff service fetches. Do not use the anon key.",
+    );
+  }
+  return createClient(url, serviceKey);
+}

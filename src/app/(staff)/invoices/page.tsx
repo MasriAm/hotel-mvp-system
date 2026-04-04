@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
@@ -156,12 +157,15 @@ export default async function InvoicesPage({
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Booking
                 </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Receipt
+                </th>
               </tr>
             </thead>
             <tbody>
               {invoices.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-0">
+                  <td colSpan={7} className="p-0">
                     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
                       <div className="rounded-2xl bg-gray-50 p-4 text-gray-300 ring-1 ring-gray-900/5">
                         <svg
@@ -217,6 +221,14 @@ export default async function InvoicesPage({
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-gray-600">
                         {inv.booking_id ?? "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link
+                          className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline"
+                          href={`/invoices/${inv.id}`}
+                        >
+                          View
+                        </Link>
                       </td>
                     </tr>
                   );

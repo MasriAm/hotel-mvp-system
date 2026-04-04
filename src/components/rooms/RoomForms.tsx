@@ -2,6 +2,7 @@ import {
   createRoomAction,
   deleteRoomAction,
   logMaintenanceAction,
+  resolveMaintenanceAction,
   updateRoomAction,
 } from "@/lib/rooms-actions";
 import type { RoomRecord } from "@/lib/rooms-queries";
@@ -17,6 +18,8 @@ const linkMuted =
   "text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline";
 const linkDanger =
   "text-sm font-medium text-red-600 transition-all duration-200 hover:text-red-800 hover:underline";
+const btnResolveMaintenance =
+  "rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-200 hover:bg-emerald-700 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2";
 
 /**
  * D1 - DESCRIBE: Maps a room status string to Tailwind pill classes for the rooms table (visual only).
@@ -369,6 +372,23 @@ export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
                   >
                     Edit
                   </a>
+                  {r.status === "maintenance" ? (
+                    <form
+                      action={resolveMaintenanceAction.bind(null, r.id)}
+                      className="inline"
+                    >
+                      <button type="submit" className={btnResolveMaintenance}>
+                        Resolve maintenance
+                      </button>
+                    </form>
+                  ) : (
+                    <a
+                      className={linkMuted}
+                      href={`/rooms?logMaintenance=${encodeURIComponent(r.id)}`}
+                    >
+                      Log maintenance
+                    </a>
+                  )}
                   <form action={deleteRoomAction} className="inline">
                     <input type="hidden" name="id" value={r.id} />
                     <button type="submit" className={linkDanger}>
@@ -386,102 +406,121 @@ export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
 }
 
 /**
- * D1 - DESCRIBE: Room picker plus `reason`, date range, and `status` for `maintenance_logs` (matches live Supabase columns).
- * D2 - DECIDE: Operations need scheduled maintenance with `start_date` / optional `end_date`, not a single free-text description field.
- * D3 - DESIGN: Posts `roomId`, `reason`, `start_date`, `end_date`, `status` to `logMaintenanceAction`; default start date is today.
+ * D1 - DESCRIBE: Either logs new `maintenance_logs` via `logMaintenanceAction` or closes an open ticket via `resolveMaintenanceAction` when the room is already `maintenance`.
+ * D2 - DECIDE: No duplicate “log” while a room is offline; resolve path syncs logs + inventory in one RPC-backed transaction.
+ * D3 - DESIGN: Bento card; `lockedRoom` in maintenance shows emerald resolve CTA only; picker excludes maintenance rows; read-only room number when filtered by `?logMaintenance=`.
  */
-export function RoomMaintenanceForm({ rooms }: { rooms: RoomRecord[] }) {
-  const today = new Date().toISOString().slice(0, 10);
+export function RoomMaintenanceForm({
+  rooms,
+  lockedRoom,
+}: {
+  rooms: RoomRecord[];
+  lockedRoom?: RoomRecord | null;
+}) {
+  const showPicker = !lockedRoom;
+  const roomsEligibleForNewLog = rooms.filter((r) => r.status !== "maintenance");
+
+  if (lockedRoom?.status === "maintenance") {
+    return (
+      <section className={cardClass}>
+        <h2 className="mb-2 text-lg font-semibold text-gray-900">
+          Resolve maintenance
+        </h2>
+        <p className="mb-6 text-sm text-gray-500">
+          Work is finished on room {lockedRoom.room_number}. Close this ticket
+          to return the room to inventory and complete the maintenance log.
+        </p>
+        <form
+          action={resolveMaintenanceAction.bind(null, lockedRoom.id)}
+          className="flex max-w-2xl flex-col gap-5"
+        >
+          <div>
+            <button type="submit" className={btnResolveMaintenance}>
+              Resolve maintenance
+            </button>
+          </div>
+        </form>
+      </section>
+    );
+  }
 
   return (
     <section className={cardClass}>
       <h2 className="mb-2 text-lg font-semibold text-gray-900">Log maintenance</h2>
       <p className="mb-6 text-sm text-gray-500">
-        Select a room, enter a reason, and dates. The room will be marked
-        unavailable for new bookings.
+        {showPicker
+          ? "Choose a room, describe the issue, and optionally when work should finish. The room is marked unavailable for new bookings; today is recorded as the start date automatically."
+          : "Describe the issue and optionally when work should finish. Today is recorded as the start date automatically."}
       </p>
-      <form
-        action={logMaintenanceAction}
-        className="grid max-w-2xl gap-4 sm:grid-cols-2"
-      >
-        <div className="flex flex-col gap-2 sm:col-span-2">
-          <label className={labelClass} htmlFor="maint-roomId">
-            Room
-          </label>
-          <select
-            className={inputClass}
-            id="maint-roomId"
-            name="roomId"
-            required
-            defaultValue=""
-          >
-            <option value="" disabled>
-              Select a room
-            </option>
-            {rooms.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.room_number} ({r.status})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-2 sm:col-span-2">
-          <label className={labelClass} htmlFor="maint-reason">
-            Reason
-          </label>
-          <textarea
-            className={`${inputClass} min-h-[100px]`}
-            id="maint-reason"
-            name="reason"
-            required
-            placeholder="e.g. AC repair, broken lock"
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <label className={labelClass} htmlFor="maint-start_date">
-            Start date
-          </label>
-          <input
-            className={inputClass}
-            id="maint-start_date"
-            name="start_date"
-            type="date"
-            required
-            defaultValue={today}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <label className={labelClass} htmlFor="maint-end_date">
-            End date (optional)
-          </label>
-          <input
-            className={inputClass}
-            id="maint-end_date"
-            name="end_date"
-            type="date"
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <label className={labelClass} htmlFor="maint-status">
-            Status
-          </label>
-          <select
-            className={inputClass}
-            id="maint-status"
-            name="status"
-            defaultValue="in_progress"
-          >
-            <option value="in_progress">in_progress</option>
-            <option value="completed">completed</option>
-            <option value="cancelled">cancelled</option>
-          </select>
-        </div>
-        <div className="flex items-end sm:col-span-2">
-          <button type="submit" className={btnPrimary}>
-            Log maintenance
-          </button>
-        </div>
-      </form>
+      {roomsEligibleForNewLog.length === 0 ? (
+        <p className="text-sm text-gray-500">
+          No rooms are available for a new maintenance log (all rooms are either
+          in maintenance or the list is empty).
+        </p>
+      ) : (
+        <form action={logMaintenanceAction} className="flex max-w-2xl flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <span className={labelClass}>Room number</span>
+            {lockedRoom ? (
+              <>
+                <input type="hidden" name="roomId" value={lockedRoom.id} />
+                <div
+                  className={`${inputClass} cursor-default bg-gray-100/90 text-gray-800`}
+                  role="status"
+                  aria-label={`Room number ${lockedRoom.room_number}`}
+                >
+                  {lockedRoom.room_number}
+                </div>
+              </>
+            ) : (
+              <select
+                className={`${inputClass} cursor-pointer`}
+                id="maint-roomId"
+                name="roomId"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Select room number
+                </option>
+                {roomsEligibleForNewLog.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.room_number}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className={labelClass} htmlFor="maint-reason">
+              Reason
+            </label>
+            <textarea
+              className={`${inputClass} min-h-[160px] resize-y`}
+              id="maint-reason"
+              name="reason"
+              required
+              placeholder="e.g. Plumbing leak in bathroom"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className={labelClass} htmlFor="maint-end_date">
+              Estimated Completion Date (Optional)
+            </label>
+            <input
+              className={inputClass}
+              id="maint-end_date"
+              name="end_date"
+              type="date"
+            />
+          </div>
+          <div>
+            <button type="submit" className={btnPrimary}>
+              Log maintenance
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }
