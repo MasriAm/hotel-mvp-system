@@ -24,6 +24,9 @@ export async function createGuestAction(formData: FormData): Promise<void> {
   const phone = String(formData.get("phone") ?? "").trim();
   const nationalId = String(formData.get("national_id") ?? "").trim();
   const idDocument = String(formData.get("id_document") ?? "").trim();
+  const vipRaw = formData.get("is_vip");
+  const isVip =
+    vipRaw === "true" || vipRaw === "on" || vipRaw === "1";
 
   if (!fullName) {
     redirect(`/guests?error=${encodeURIComponent("Full name is required.")}`);
@@ -67,6 +70,7 @@ export async function createGuestAction(formData: FormData): Promise<void> {
     phone: phone === "" ? null : phone,
     national_id: nationalId,
     id_document: idDocument === "" ? null : idDocument,
+    is_vip: isVip,
     updated_at: new Date().toISOString(),
   });
 
@@ -81,7 +85,9 @@ export async function createGuestAction(formData: FormData): Promise<void> {
   }
 
   revalidatePath("/guests");
-  redirect("/guests?saved=1");
+  redirect(
+    isVip ? "/guests?saved=1&vip=1" : "/guests?saved=1",
+  );
 }
 
 /**

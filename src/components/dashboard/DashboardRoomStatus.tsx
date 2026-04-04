@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { BookingCheckInOutButtons } from "@/components/bookings/BookingCheckInOutButtons";
 import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
 import { MaterialIcon } from "@/components/MaterialIcon";
@@ -112,17 +111,16 @@ export function DashboardRoomStatus({
                   r.occupantName ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-english-name text-sm font-semibold leading-snug text-gray-900">
-                        <Link
+                        <a
                           href={withStaffCurrencyQuery(
                             `/guests/${encodeURIComponent(r.occupantGuestId)}`,
                             currency,
                           )}
                           title={r.occupantName}
                           className="text-cyan-800 hover:text-cyan-950 hover:underline"
-                          scroll={false}
                         >
                           {guestShortName(r.occupantName)}
-                        </Link>
+                        </a>
                       </p>
                       {r.occupantIsVip ? <VipGoldBadge /> : null}
                     </div>

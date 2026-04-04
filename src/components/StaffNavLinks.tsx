@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import type { StaffCurrency } from "@/lib/currency-utils";
@@ -9,7 +8,7 @@ import { withStaffCurrencyQuery } from "@/lib/currency-utils";
 /**
  * D1 - DESCRIBE: Primary app routes with `usePathname`-driven active styling; admin-only links gated by `isAdmin`.
  * D2 - DECIDE: `desk_staff` / `staff` see Dashboard, Rooms, Guests, Bookings, Calendar only. Admins also get Services, Invoices, Billing, Management (promo codes live under Management `/admin/settings`).
- * D3 - DESIGN: `withStaffCurrencyQuery` appends `?curr=`; `rounded-xl` rows; active = cyan wash + left border.
+ * D3 - DESIGN: `withStaffCurrencyQuery` appends `?curr=`; `rounded-xl` rows; active = cyan wash + left border. Uses `<a>` (full navigation) so routes like `/invoices` always load reliably.
  */
 export function StaffNavLinks({
   isAdmin,
@@ -49,10 +48,9 @@ export function StaffNavLinks({
     icon: string;
     emphasize?: boolean;
   }) => (
-    <Link
+    <a
       className={`${itemClass(href)} ${emphasize ? "font-semibold" : ""} ${collapsed ? "lg:justify-center lg:gap-0 lg:px-2" : ""}`}
       href={withStaffCurrencyQuery(href, currency)}
-      scroll={false}
       title={collapsed ? label : undefined}
     >
       <MaterialIcon
@@ -60,7 +58,7 @@ export function StaffNavLinks({
         className={`!text-xl shrink-0 ${active(href) ? "text-cyan-600" : "text-gray-400"}`}
       />
       <span className={collapsed ? "lg:sr-only" : ""}>{label}</span>
-    </Link>
+    </a>
   );
 
   return (

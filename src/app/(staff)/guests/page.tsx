@@ -14,6 +14,7 @@ import { CARD_SHELL } from "@/lib/ui-classes";
 type Search = {
   error?: string;
   saved?: string;
+  vip?: string;
   edit?: string;
   deleted?: string;
 };
@@ -71,6 +72,7 @@ export default async function GuestsPage({
       <QueryAlerts
         error={params.error}
         saved={params.saved === "1"}
+        vipSaved={params.vip === "1"}
         deleted={params.deleted === "1"}
       />
 

@@ -6,11 +6,20 @@
 export function QueryAlerts(props: {
   error?: string;
   saved?: boolean;
+  /** When true with `saved`, copy reflects registering the guest as VIP (create flow). */
+  vipSaved?: boolean;
   deleted?: boolean;
   maintenance?: boolean;
   resolvedMaintenance?: boolean;
 }) {
-  const { error, saved, deleted, maintenance, resolvedMaintenance } = props;
+  const {
+    error,
+    saved,
+    vipSaved,
+    deleted,
+    maintenance,
+    resolvedMaintenance,
+  } = props;
 
   if (error) {
     return (
@@ -22,9 +31,23 @@ export function QueryAlerts(props: {
       </div>
     );
   }
+  if (saved && vipSaved) {
+    return (
+      <div
+        className="rounded-2xl border border-amber-100 bg-gradient-to-r from-amber-50/80 to-white p-4 text-sm font-medium text-amber-950 ring-1 ring-amber-900/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200"
+        role="status"
+      >
+        Guest saved as VIP. They will show the gold badge and priority treatment on
+        arrivals and the dashboard.
+      </div>
+    );
+  }
   if (saved) {
     return (
-      <div className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
+      <div
+        className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200"
+        role="status"
+      >
         Saved successfully.
       </div>
     );

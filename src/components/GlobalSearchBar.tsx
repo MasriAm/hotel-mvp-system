@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HighlightMatch } from "@/components/HighlightMatch";
 import { MaterialIcon } from "@/components/MaterialIcon";
@@ -180,7 +179,7 @@ export function GlobalSearchBar({
                   <ul className="space-y-1">
                     {data.guests.map((g) => (
                       <li key={g.id}>
-                        <Link
+                        <a
                           href={withStaffCurrencyQuery(`/guests/${g.id}`, currency)}
                           className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-cyan-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
@@ -191,7 +190,7 @@ export function GlobalSearchBar({
                           <span className="mt-0.5 block text-xs text-gray-500">
                             <HighlightMatch text={g.email} query={query} />
                           </span>
-                        </Link>
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -205,7 +204,7 @@ export function GlobalSearchBar({
                   <ul className="space-y-1">
                     {data.rooms.map((r) => (
                       <li key={r.id}>
-                        <Link
+                        <a
                           href={withStaffCurrencyQuery(
                             `/rooms?edit=${encodeURIComponent(r.id)}`,
                             currency,
@@ -221,7 +220,7 @@ export function GlobalSearchBar({
                           <span className="mt-0.5 block text-xs capitalize text-gray-500">
                             {r.status}
                           </span>
-                        </Link>
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -235,7 +234,7 @@ export function GlobalSearchBar({
                   <ul className="space-y-1">
                     {data.bookings.map((b) => (
                       <li key={b.id}>
-                        <Link
+                        <a
                           href={withStaffCurrencyQuery("/bookings", currency)}
                           className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-cyan-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
@@ -250,7 +249,7 @@ export function GlobalSearchBar({
                               {b.status.replace("_", " ")}
                             </span>
                           </span>
-                        </Link>
+                        </a>
                       </li>
                     ))}
                   </ul>

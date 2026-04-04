@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   formatDualGrandTotal,
   formatMoney,
@@ -132,12 +131,12 @@ export function InvoiceReceipt({
       </p>
 
       <div className="mt-6 text-center">
-        <Link
+        <a
           className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:underline"
           href={withStaffCurrencyQuery("/invoices", currency)}
         >
           ← Back to invoices
-        </Link>
+        </a>
       </div>
     </div>
   );

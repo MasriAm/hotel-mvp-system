@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import { GuestVipToggle } from "@/components/guests/GuestVipToggle";
 import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
@@ -28,6 +27,46 @@ const inputClass = INPUT_FIELD;
 const labelClass = "text-xs font-medium text-gray-600";
 const cardClass = `${CARD_SHELL} p-6 transition-all duration-200 sm:p-8`;
 const cardClassAdd = `${CARD_SHELL} border-cyan-100 bg-gradient-to-br from-cyan-50/40 to-white p-6 sm:border-l-4 sm:border-l-cyan-500 sm:p-8`;
+
+/**
+ * D1 - DESCRIBE: Same VIP chrome as `GuestVipToggle` but as a native checkbox for create flows (no guest id yet).
+ * D2 - DECIDE: `name="is_vip"` + `value="true"` so `createGuestAction` reads a single boolean.
+ * D3 - DESIGN: Matches edit-mode VIP row for a consistent front-desk mental model.
+ */
+function GuestVipStatusFormRow() {
+  return (
+    <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-100/90 bg-gradient-to-r from-amber-50/40 to-white px-4 py-3 ring-1 ring-amber-900/5">
+        <div className="flex items-center gap-2">
+          <MaterialIcon
+            name="star"
+            className="!text-xl text-[#D4AF37]"
+            aria-hidden
+          />
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-800">
+              VIP status
+            </p>
+            <p className="text-xs text-gray-500">
+              Highlight on dashboard, arrivals, and bookings when enabled.
+            </p>
+          </div>
+        </div>
+        <label className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center">
+          <span className="sr-only">VIP status</span>
+          <input
+            type="checkbox"
+            name="is_vip"
+            value="true"
+            className="peer sr-only"
+          />
+          <span className="absolute inset-0 rounded-full bg-gray-200 transition-colors peer-checked:bg-[#D4AF37] peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:outline-none" />
+          <span className="pointer-events-none absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+        </label>
+      </div>
+    </div>
+  );
+}
 
 /**
  * D1 - DESCRIBE: Registration form for a guest including required national ID and normalized email handling via server action.
@@ -88,6 +127,7 @@ export function GuestCreateForm() {
           </label>
           <input className={inputClass} id="new-id_document" name="id_document" />
         </div>
+        <GuestVipStatusFormRow />
         <div className="flex items-end">
           <button type="submit" className={BTN_PRIMARY_EMERALD}>
             Add guest
@@ -256,12 +296,12 @@ export function GuestsTable({
             >
               <td className="px-4 py-3 font-medium text-gray-900">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link
+                  <a
                     className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                     href={withStaffCurrencyQuery(`/guests/${g.id}`, currency)}
                   >
                     {g.full_name}
-                  </Link>
+                  </a>
                   {g.is_vip ? <VipGoldBadge /> : null}
                   {g.completedStaysCount > 1 ? (
                     <span

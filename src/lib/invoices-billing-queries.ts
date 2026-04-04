@@ -121,19 +121,62 @@ export async function getInvoiceBillingDetailById(
   invoiceId: string,
 ): Promise<InvoiceBillingDetail | null> {
   const supabase = getSupabaseServer();
-  const { data: inv, error: invErr } = await supabase
+  const id = decodeURIComponent(String(invoiceId).trim());
+  if (!id) return null;
+
+  /** Core columns only — avoids PostgREST errors when optional Task 13/14 columns are not migrated yet. */
+  const invoiceSelect =
+    "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, bookings(guest_id, check_in_date, check_out_date, total_amount, guests(full_name, email, phone, id_document), rooms(room_number, room_type, nightly_rate))";
+
+  let inv: Record<string, unknown> | null = null;
+  const first = await supabase
     .from("invoices")
-    .select(
-      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, early_checkout_penalty, checkout_effective_date, bookings(guest_id, check_in_date, check_out_date, total_amount, promo_code, promo_discount_amount, promo_discount_percent, guests(full_name, email, phone, id_document), rooms(room_number, room_type, nightly_rate))",
-    )
-    .eq("id", invoiceId)
+    .select(invoiceSelect)
+    .eq("id", id)
     .maybeSingle();
 
-  if (invErr) {
-    console.error("getInvoiceBillingDetailById: invoice query failed", invErr);
+  if (first.error) {
+    console.error("getInvoiceBillingDetailById: invoice query failed", first.error);
     return null;
   }
+  inv = first.data as Record<string, unknown> | null;
   if (!inv) return null;
+
+  /** Optional columns (when present in DB): merge so billing view works before/after migrations. */
+  const extra = await supabase
+    .from("invoices")
+    .select(
+      "early_checkout_penalty, checkout_effective_date, bookings(promo_code, promo_discount_amount, promo_discount_percent)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (!extra.error && extra.data) {
+    const row = extra.data as Record<string, unknown>;
+    if (row.early_checkout_penalty != null)
+      inv.early_checkout_penalty = row.early_checkout_penalty;
+    if (row.checkout_effective_date != null)
+      inv.checkout_effective_date = row.checkout_effective_date;
+    const b0 = Array.isArray(row.bookings) ? row.bookings[0] : row.bookings;
+    if (b0 && typeof b0 === "object") {
+      const bCur = Array.isArray(inv.bookings) ? inv.bookings[0] : inv.bookings;
+      if (bCur && typeof bCur === "object") {
+        const promo = b0 as {
+          promo_code?: string | null;
+          promo_discount_amount?: number | null;
+          promo_discount_percent?: number | null;
+        };
+        Object.assign(bCur as object, {
+          promo_code: promo.promo_code ?? (bCur as { promo_code?: unknown }).promo_code,
+          promo_discount_amount:
+            promo.promo_discount_amount ??
+            (bCur as { promo_discount_amount?: unknown }).promo_discount_amount,
+          promo_discount_percent:
+            promo.promo_discount_percent ??
+            (bCur as { promo_discount_percent?: unknown }).promo_discount_percent,
+        });
+      }
+    }
+  }
 
   const bookingId = inv.booking_id as string | null;
   if (!bookingId) return null;

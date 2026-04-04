@@ -16,15 +16,25 @@ import {
 } from "@/lib/rooms-queries";
 import { CARD_SHELL } from "@/lib/ui-classes";
 
+/** Next.js may pass repeated keys as `string[]`; normalize for stable `getRoomById` lookups. */
+function firstSearchParam(
+  v: string | string[] | undefined,
+): string | undefined {
+  if (v === undefined) return undefined;
+  return Array.isArray(v) ? v[0] : v;
+}
+
+export const dynamic = "force-dynamic";
+
 type Search = {
-  error?: string;
-  saved?: string;
-  edit?: string;
-  deleted?: string;
-  maintenance?: string;
-  resolvedMaintenance?: string;
-  logMaintenance?: string;
-  bookDate?: string;
+  error?: string | string[];
+  saved?: string | string[];
+  edit?: string | string[];
+  deleted?: string | string[];
+  maintenance?: string | string[];
+  resolvedMaintenance?: string | string[];
+  logMaintenance?: string | string[];
+  bookDate?: string | string[];
 };
 
 /**
@@ -38,6 +48,10 @@ export default async function RoomsPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
+  const bookDateRaw = firstSearchParam(params.bookDate);
+  const editingId = firstSearchParam(params.edit) ?? "";
+  const logMaintId = (firstSearchParam(params.logMaintenance) ?? "").trim();
+
   const [rooms, currency, maintenanceLogs, roomsCsv] = await Promise.all([
     getRoomsForStaffTable(),
     getStaffCurrency(),
@@ -47,13 +61,10 @@ export default async function RoomsPage({
   const stamp = new Date().toISOString().slice(0, 10);
   const roomsFilename = `rooms-${stamp}.csv`;
   const bookDate =
-    typeof params.bookDate === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(params.bookDate)
-      ? params.bookDate
+    typeof bookDateRaw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(bookDateRaw)
+      ? bookDateRaw
       : "";
-  const editingId = params.edit ?? "";
   const editRoom = editingId ? await getRoomById(editingId) : null;
-  const logMaintId = params.logMaintenance?.trim() ?? "";
   const lockedMaintenanceRoom = logMaintId
     ? await getRoomById(logMaintId)
     : null;
@@ -79,11 +90,13 @@ export default async function RoomsPage({
       </div>
 
       <QueryAlerts
-        error={params.error}
-        saved={params.saved === "1"}
-        deleted={params.deleted === "1"}
-        maintenance={params.maintenance === "1"}
-        resolvedMaintenance={params.resolvedMaintenance === "1"}
+        error={firstSearchParam(params.error)}
+        saved={firstSearchParam(params.saved) === "1"}
+        deleted={firstSearchParam(params.deleted) === "1"}
+        maintenance={firstSearchParam(params.maintenance) === "1"}
+        resolvedMaintenance={
+          firstSearchParam(params.resolvedMaintenance) === "1"
+        }
       />
 
       {bookDate ? (
@@ -118,7 +131,7 @@ export default async function RoomsPage({
         <RoomEditForm room={editRoom} currency={currency} />
       )}
 
-      {params.logMaintenance && !lockedMaintenanceRoom ? (
+      {logMaintId && !lockedMaintenanceRoom ? (
         <div
           className="rounded-2xl border border-amber-100 bg-white p-4 text-sm text-amber-900 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200"
           role="alert"

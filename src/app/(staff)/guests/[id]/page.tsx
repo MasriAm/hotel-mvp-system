@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
 import { formatMoney, withStaffCurrencyQuery } from "@/lib/currency-utils";
@@ -78,12 +77,12 @@ export default async function GuestDetailPage({
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <Link
+          <a
             href={withStaffCurrencyQuery("/guests", currency)}
             className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:underline"
           >
             ← Guests
-          </Link>
+          </a>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
             {guest.full_name}
           </h1>

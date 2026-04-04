@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { BookingForm } from "@/components/bookings/BookingForm";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
@@ -226,7 +225,7 @@ export default async function BookingsPage({
                       className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
                     >
                       <td className="px-4 py-3">
-                        <Link
+                        <a
                           className="text-english-name font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                           href={withStaffCurrencyQuery(
                             `/guests/${b.guest_id}`,
@@ -234,7 +233,7 @@ export default async function BookingsPage({
                           )}
                         >
                           {guest}
-                        </Link>
+                        </a>
                       </td>
                       <td className="px-4 py-3 text-gray-700">{room}</td>
                       <td className="px-4 py-3 whitespace-nowrap text-gray-700">
@@ -256,16 +255,15 @@ export default async function BookingsPage({
                         <span className="break-all">{b.id}</span>
                       </td>
                       <td className="px-4 py-3">
-                        <Link
+                        <a
                           className="text-sm font-medium text-gray-700 underline-offset-2 hover:text-cyan-800 hover:underline"
                           href={withStaffCurrencyQuery(
                             `/bookings/${encodeURIComponent(b.id)}`,
                             currency,
                           )}
-                          scroll={false}
                         >
                           View
-                        </Link>
+                        </a>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">

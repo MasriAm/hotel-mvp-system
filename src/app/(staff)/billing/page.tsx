@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { ExportBillingCsvButton } from "@/components/billing/ExportBillingCsvButton";
@@ -19,13 +18,16 @@ import {
   parseInvoiceDateRangeParams,
   type InvoiceListRow,
 } from "@/lib/invoices-list-queries";
+import { firstAppParam } from "@/lib/next-app-params";
 import {
   CARD_SHELL,
   TABLE_BODY_ROW,
   TABLE_HEADER_TH,
 } from "@/lib/ui-classes";
 
-type Search = { from?: string; to?: string };
+export const dynamic = "force-dynamic";
+
+type Search = { from?: string | string[]; to?: string | string[] };
 
 function invoiceRangeAedTotals(rows: InvoiceListRow[]): {
   invoiced: number;
@@ -57,8 +59,8 @@ export default async function BillingPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const from = typeof params.from === "string" ? params.from : "";
-  const to = typeof params.to === "string" ? params.to : "";
+  const from = firstAppParam(params.from);
+  const to = firstAppParam(params.to);
   const range = parseInvoiceDateRangeParams(
     from || undefined,
     to || undefined,
@@ -79,6 +81,14 @@ export default async function BillingPage({
         <h1 className="mt-1">Billing</h1>
         <p className="mt-2 text-sm text-gray-500 md:text-base">
           Visual invoices, folio exports, and payment-aware CSV for finance.
+        </p>
+        <p className="mt-3 text-sm">
+          <a
+            href={withStaffCurrencyQuery("/invoices", currency)}
+            className="font-medium text-indigo-600 transition-all duration-200 hover:underline"
+          >
+            Open invoices ledger →
+          </a>
         </p>
       </div>
 
@@ -215,7 +225,7 @@ function BillingInvoiceTable({
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-3">
-                    <Link
+                    <a
                       className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                       href={withStaffCurrencyQuery(
                         `/billing/invoice/${inv.id}`,
@@ -223,13 +233,13 @@ function BillingInvoiceTable({
                       )}
                     >
                       View invoice
-                    </Link>
-                    <Link
+                    </a>
+                    <a
                       className="text-sm font-medium text-gray-700 transition-all duration-200 hover:text-cyan-800 hover:underline"
                       href={withStaffCurrencyQuery(`/invoices/${inv.id}`, currency)}
                     >
                       Receipt
-                    </Link>
+                    </a>
                   </div>
                 </td>
               </tr>

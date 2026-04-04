@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { DashboardArrivalDepartureCards } from "@/components/dashboard/DashboardArrivalDepartureCards";
 import { DashboardFloorPlan } from "@/components/dashboard/DashboardFloorPlan";
 import { DashboardWidgetCharts } from "@/components/dashboard/DashboardWidgetCharts";
@@ -43,10 +42,9 @@ function TimeframeToggle({
         const active = current === id;
         const href = withStaffCurrencyQuery(`/dashboard?tf=${encodeURIComponent(id)}`, currency);
         return (
-          <Link
+          <a
             key={id}
             href={href}
-            scroll={false}
             className={[
               "rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ring-1",
               active
@@ -55,7 +53,7 @@ function TimeframeToggle({
             ].join(" ")}
           >
             {label}
-          </Link>
+          </a>
         );
       })}
     </div>
@@ -213,7 +211,7 @@ export default async function DashboardPage({
                 key={v.bookingId}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/30 bg-amber-50/90 px-4 py-2.5 text-sm ring-1 ring-[#D4AF37]/20"
               >
-                <Link
+                <a
                   href={withStaffCurrencyQuery(
                     `/guests/${encodeURIComponent(v.guestId)}`,
                     currency,
@@ -221,7 +219,7 @@ export default async function DashboardPage({
                   className="font-semibold text-gray-900 hover:text-cyan-800 hover:underline"
                 >
                   {v.guestName}
-                </Link>
+                </a>
                 <span className="font-mono text-xs tabular-nums text-gray-600">
                   Room {v.roomNumber}
                 </span>

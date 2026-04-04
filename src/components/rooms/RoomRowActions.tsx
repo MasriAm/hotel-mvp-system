@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -63,16 +62,20 @@ export function RoomRowActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Link
+      {/*
+        Full document navigation: client <Link> to the same route with new ?edit=
+        can skip re-running the server component in the App Router; <a> guarantees
+        a fresh RSC load so the edit form always appears.
+      */}
+      <a
         className={ACTION_EDIT}
         href={withStaffCurrencyQuery(
           `/rooms?edit=${encodeURIComponent(roomId)}`,
           currency,
         )}
-        scroll={false}
       >
         Edit
-      </Link>
+      </a>
       {status === "maintenance" ? (
         <button
           type="button"

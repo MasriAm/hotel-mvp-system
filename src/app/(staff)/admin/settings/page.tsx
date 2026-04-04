@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PromoCodesAdmin } from "@/components/admin/PromoCodesAdmin";
 import { getSession } from "@/lib/auth";
@@ -33,12 +32,12 @@ export default async function AdminSettingsPage() {
         </h1>
         <p className="mt-2 text-sm text-gray-500 md:text-base">
           Restricted to users with the admin role.{" "}
-          <Link
+          <a
             href="/dashboard"
             className="font-medium text-cyan-700 hover:underline"
           >
             Back to dashboard
-          </Link>
+          </a>
         </p>
       </div>
 

@@ -1,9 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InvoiceBillingVisual } from "@/components/billing/InvoiceBillingVisual";
 import { getStaffCurrency } from "@/lib/currency-server";
+import { firstAppParam } from "@/lib/next-app-params";
 import { withStaffCurrencyQuery } from "@/lib/currency-utils";
 import { getInvoiceBillingDetailById } from "@/lib/invoices-billing-queries";
+
+export const dynamic = "force-dynamic";
 
 /**
  * D1 - DESCRIBE: Staff billing invoice view with teal bento layout, AED line table, and PDF download for a single invoice id.
@@ -13,9 +15,14 @@ import { getInvoiceBillingDetailById } from "@/lib/invoices-billing-queries";
 export default async function BillingInvoicePage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string | string[] }>;
 }) {
-  const { id } = await params;
+  const raw = await params;
+  const id = firstAppParam(raw.id);
+  if (!id) {
+    notFound();
+  }
+
   const [data, currency] = await Promise.all([
     getInvoiceBillingDetailById(id),
     getStaffCurrency(),
@@ -29,18 +36,18 @@ export default async function BillingInvoicePage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap gap-4 text-sm font-medium">
-            <Link
+            <a
               href={withStaffCurrencyQuery("/billing", currency)}
               className="text-indigo-600 transition-all duration-200 hover:underline"
             >
               ← Billing
-            </Link>
-            <Link
+            </a>
+            <a
               href={withStaffCurrencyQuery("/invoices", currency)}
               className="text-gray-500 transition-all duration-200 hover:text-indigo-600 hover:underline"
             >
               Invoices ledger
-            </Link>
+            </a>
           </div>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
             Invoice

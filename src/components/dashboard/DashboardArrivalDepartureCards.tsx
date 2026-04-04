@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { BookingCheckInOutButtons } from "@/components/bookings/BookingCheckInOutButtons";
 import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
 import { MaterialIcon } from "@/components/MaterialIcon";
@@ -72,16 +71,15 @@ function MovementTable({
                 >
                   <td className="px-4 py-3 font-medium text-gray-900 sm:px-5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link
+                      <a
                         href={withStaffCurrencyQuery(
                           `/bookings/${encodeURIComponent(row.bookingId)}`,
                           currency,
                         )}
-                        scroll={false}
                         className="text-english-name text-cyan-800 hover:underline"
                       >
                         {row.guestName}
-                      </Link>
+                      </a>
                       {row.isVip ? <VipGoldBadge /> : null}
                     </div>
                   </td>

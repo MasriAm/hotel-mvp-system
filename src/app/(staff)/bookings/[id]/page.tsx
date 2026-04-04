@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookingCheckInOutButtons } from "@/components/bookings/BookingCheckInOutButtons";
 import { staffTodayYmd } from "@/lib/date-staff";
@@ -49,13 +48,12 @@ export default async function BookingDetailPage({
         <h1 className="mt-1">Booking</h1>
         <p className="mt-2 font-mono text-sm text-gray-600">{booking.id}</p>
         <p className="mt-2 text-sm text-gray-500 md:text-base">
-          <Link
+          <a
             href={withStaffCurrencyQuery("/bookings", currency)}
             className="font-medium text-cyan-700 hover:underline"
-            scroll={false}
           >
             ← All bookings
-          </Link>
+          </a>
         </p>
       </div>
 

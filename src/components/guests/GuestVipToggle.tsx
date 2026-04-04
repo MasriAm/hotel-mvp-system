@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toggleGuestVipAction } from "@/lib/guests-actions";
 import { MaterialIcon } from "@/components/MaterialIcon";
 
@@ -20,16 +20,29 @@ export function GuestVipToggle({
   const router = useRouter();
   const [isVip, setIsVip] = useState(initialIsVip);
   const [err, setErr] = useState<string | null>(null);
+  const [okMsg, setOkMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const clearOkRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setIsVip(initialIsVip);
   }, [initialIsVip]);
 
+  useEffect(() => {
+    return () => {
+      if (clearOkRef.current) clearTimeout(clearOkRef.current);
+    };
+  }, []);
+
   function onChange(checked: boolean) {
     const prev = isVip;
     setIsVip(checked);
     setErr(null);
+    setOkMsg(null);
+    if (clearOkRef.current) {
+      clearTimeout(clearOkRef.current);
+      clearOkRef.current = null;
+    }
     startTransition(async () => {
       const r = await toggleGuestVipAction(guestId, checked);
       if (!r.ok) {
@@ -37,7 +50,16 @@ export function GuestVipToggle({
         setErr(r.message);
         return;
       }
-      router.refresh();
+      await router.refresh();
+      setOkMsg(
+        checked
+          ? "VIP status saved. This guest will show the gold badge and priority treatment."
+          : "VIP status removed.",
+      );
+      clearOkRef.current = setTimeout(() => {
+        setOkMsg(null);
+        clearOkRef.current = null;
+      }, 5000);
     });
   }
 
@@ -75,6 +97,15 @@ export function GuestVipToggle({
       {err ? (
         <p className="text-xs font-medium text-red-700" role="alert">
           {err}
+        </p>
+      ) : null}
+      {okMsg ? (
+        <p
+          className="text-xs font-medium text-emerald-800"
+          role="status"
+          aria-live="polite"
+        >
+          {okMsg}
         </p>
       ) : null}
     </div>

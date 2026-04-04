@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import {
@@ -375,7 +374,7 @@ export function RoomsTable({
               <td className="px-4 py-3 text-gray-700">
                 {r.occupantGuestId && r.occupantName ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link
+                    <a
                       className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                       href={withStaffCurrencyQuery(
                         `/guests/${encodeURIComponent(r.occupantGuestId)}`,
@@ -383,7 +382,7 @@ export function RoomsTable({
                       )}
                     >
                       {r.occupantName}
-                    </Link>
+                    </a>
                     {r.occupantIsVip ? <VipGoldBadge /> : null}
                     {r.occupantCompletedStaysCount != null &&
                     r.occupantCompletedStaysCount > 1 ? (

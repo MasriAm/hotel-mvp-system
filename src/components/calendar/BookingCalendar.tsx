@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { Fragment, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   formatMonthQuery,
   shiftCalendarMonth,
@@ -378,7 +377,7 @@ export function BookingCalendar({
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
           <div className="flex gap-2">
-            <Link
+            <a
               href={withStaffCurrencyQuery(
                 `${calendarBasePath}?m=${prevQ}`,
                 currency,
@@ -386,8 +385,8 @@ export function BookingCalendar({
               className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98]"
             >
               Previous
-            </Link>
-            <Link
+            </a>
+            <a
               href={withStaffCurrencyQuery(
                 `${calendarBasePath}?m=${nextQ}`,
                 currency,
@@ -395,7 +394,7 @@ export function BookingCalendar({
               className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98]"
             >
               Next
-            </Link>
+            </a>
           </div>
         </div>
 
@@ -483,7 +482,7 @@ export function BookingCalendar({
               </button>
             </div>
             <div className="mt-6 flex flex-col gap-3">
-              <Link
+              <a
                 href={withStaffCurrencyQuery(
                   `/rooms?bookDate=${encodeURIComponent(dayModalDate)}`,
                   currency,
@@ -493,8 +492,8 @@ export function BookingCalendar({
               >
                 <MaterialIcon name="hotel" className="!text-lg text-cyan-700" />
                 Book room for {dayModalDate}
-              </Link>
-              <Link
+              </a>
+              <a
                 href={withStaffCurrencyQuery(
                   `/bookings?from=${encodeURIComponent(dayModalDate)}&to=${encodeURIComponent(dayModalDate)}`,
                   currency,
@@ -504,7 +503,7 @@ export function BookingCalendar({
               >
                 <MaterialIcon name="list_alt" className="!text-lg text-indigo-700" />
                 View reservations for {dayModalDate}
-              </Link>
+              </a>
             </div>
           </div>
         </div>
@@ -589,7 +588,7 @@ export function BookingCalendar({
               </div>
             </dl>
             <div className="mt-6 flex flex-col gap-2">
-              <Link
+              <a
                 href={withStaffCurrencyQuery(
                   `/guests/${encodeURIComponent(detailBooking.guest_id)}`,
                   currency,
@@ -599,7 +598,7 @@ export function BookingCalendar({
               >
                 <MaterialIcon name="person" className="!text-lg" />
                 Go to guest profile
-              </Link>
+              </a>
             </div>
           </div>
         </div>

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
@@ -12,8 +11,11 @@ import {
   parseInvoiceDateRangeParams,
   type InvoiceListRow,
 } from "@/lib/invoices-list-queries";
+import { firstAppParam } from "@/lib/next-app-params";
 
-type Search = { from?: string; to?: string };
+export const dynamic = "force-dynamic";
+
+type Search = { from?: string | string[]; to?: string | string[] };
 
 /**
  * D1 - DESCRIBE: Formats an invoice `issued_at` timestamp for table cells and CSV exports in the staff locale.
@@ -77,8 +79,8 @@ export default async function InvoicesPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const from = typeof params.from === "string" ? params.from : "";
-  const to = typeof params.to === "string" ? params.to : "";
+  const from = firstAppParam(params.from);
+  const to = firstAppParam(params.to);
   const range = parseInvoiceDateRangeParams(
     from || undefined,
     to || undefined,
@@ -220,7 +222,7 @@ export default async function InvoicesPage({
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-3">
-                          <Link
+                          <a
                             className="text-sm font-medium text-teal-600 transition-all duration-200 hover:text-teal-800 hover:underline"
                             href={withStaffCurrencyQuery(
                               `/billing/invoice/${inv.id}`,
@@ -228,13 +230,13 @@ export default async function InvoicesPage({
                             )}
                           >
                             Billing view
-                          </Link>
-                          <Link
+                          </a>
+                          <a
                             className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                             href={withStaffCurrencyQuery(`/invoices/${inv.id}`, currency)}
                           >
                             Receipt
-                          </Link>
+                          </a>
                         </div>
                       </td>
                     </tr>
