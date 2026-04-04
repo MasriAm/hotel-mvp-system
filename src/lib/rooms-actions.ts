@@ -205,17 +205,13 @@ export async function deleteRoomAction(formData: FormData): Promise<void> {
 }
 
 /**
- * D1 - DESCRIBE: Wraps `placeRoomInMaintenance` with staff auth so only logged-in users can pull a room offline.
- * D2 - DECIDE: The raw booking action has no session check; this wrapper enforces the same bar as other staff tools.
- * D3 - DESIGN: `roomId`, `reason`, optional `end_date`; `start_date` is server `today` (ISO date); `status` fixed `in_progress`; redirects with `maintenance=1` or `error=`.
+ * D1 - DESCRIBE: Shared body for maintenance logging; returns structured result so modal flows can `router.refresh()` without redirects.
+ * D2 - DECIDE: `logMaintenanceAction` keeps redirect UX for the legacy full-page form; `submitMaintenanceLogAction` uses the same core.
+ * D3 - DESIGN: `roomId`, `reason`, optional `end_date`; `start_date` is server today; `status` fixed `in_progress`.
  */
-export async function logMaintenanceAction(formData: FormData): Promise<void> {
-  try {
-    await requireSession();
-  } catch {
-    redirect("/login");
-  }
-
+async function executeMaintenanceLog(
+  formData: FormData,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const roomId = String(formData.get("roomId") ?? "").trim();
   const reason = String(formData.get("reason") ?? "").trim();
   const startDate = new Date().toISOString().split("T")[0];
@@ -224,7 +220,7 @@ export async function logMaintenanceAction(formData: FormData): Promise<void> {
     endDateRaw.trim() === "" ? null : endDateRaw.trim();
 
   if (!roomId) {
-    redirect(`/rooms?error=${encodeURIComponent("Select a room for maintenance.")}`);
+    return { ok: false, error: "Select a room for maintenance." };
   }
 
   const result = await placeRoomInMaintenance({
@@ -236,11 +232,98 @@ export async function logMaintenanceAction(formData: FormData): Promise<void> {
   });
 
   if (!result.ok) {
-    redirect(`/rooms?error=${encodeURIComponent(result.message)}`);
+    return { ok: false, error: result.message };
   }
 
   revalidatePath("/rooms");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+/**
+ * D1 - DESCRIBE: Wraps `placeRoomInMaintenance` with staff auth so only logged-in users can pull a room offline.
+ * D2 - DECIDE: The raw booking action has no session check; this wrapper enforces the same bar as other staff tools.
+ * D3 - DESIGN: `roomId`, `reason`, optional `end_date`; `start_date` is server `today` (ISO date); `status` fixed `in_progress`; redirects with `maintenance=1` or `error=`.
+ */
+export async function logMaintenanceAction(formData: FormData): Promise<void> {
+  try {
+    await requireSession();
+  } catch {
+    redirect("/login");
+  }
+
+  const r = await executeMaintenanceLog(formData);
+  if (!r.ok) {
+    redirect(`/rooms?error=${encodeURIComponent(r.error)}`);
+  }
+
   redirect("/rooms?maintenance=1");
+}
+
+/**
+ * D1 - DESCRIBE: Same as `logMaintenanceAction` but returns JSON for client modals that call `router.refresh()` without scroll jumps.
+ * D2 - DECIDE: Avoids `redirect()` on success so the rooms table can stay in place after logging.
+ * D3 - DESIGN: `{ ok, error }` contract for `useTransition` + form handlers.
+ */
+export async function submitMaintenanceLogAction(
+  formData: FormData,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, error: "Unauthorized" };
+  }
+  const r = await executeMaintenanceLog(formData);
+  if (!r.ok) return { ok: false, error: r.error };
+  return { ok: true };
+}
+
+/**
+ * D1 - DESCRIBE: RPC-backed resolve for a room in maintenance; shared by redirect and modal submit paths.
+ * D2 - DECIDE: Single code path keeps RPC error handling identical for both UXes.
+ * D3 - DESIGN: Returns `{ ok, error }` for modal refresh; redirect wrapper preserves legacy form POSTs.
+ */
+async function executeResolveMaintenance(
+  roomId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const id = roomId.trim();
+  if (!id) {
+    return { ok: false, error: "Missing room id." };
+  }
+
+  const supabase = getSupabaseServer();
+  const { data: room, error: roomErr } = await supabase
+    .from("rooms")
+    .select("id, status")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (roomErr) {
+    console.error("executeResolveMaintenance: room lookup failed", roomErr);
+    return { ok: false, error: "Could not verify room." };
+  }
+  if (!room) {
+    return { ok: false, error: "Room not found." };
+  }
+  if (room.status !== "maintenance") {
+    return { ok: false, error: "Room is not in maintenance." };
+  }
+
+  const { error: rpcErr } = await supabase.rpc("resolve_maintenance_for_room", {
+    p_room_id: id,
+  });
+
+  if (rpcErr) {
+    console.error("executeResolveMaintenance: rpc failed", rpcErr);
+    return {
+      ok: false,
+      error: rpcErr.message || "Could not resolve maintenance.",
+    };
+  }
+
+  revalidatePath("/rooms");
+  revalidatePath("/dashboard");
+  return { ok: true };
 }
 
 /**
@@ -258,43 +341,28 @@ export async function resolveMaintenanceAction(
     redirect("/login");
   }
 
-  const id = roomId.trim();
-  if (!id) {
-    redirect(`/rooms?error=${encodeURIComponent("Missing room id.")}`);
+  const r = await executeResolveMaintenance(roomId);
+  if (!r.ok) {
+    redirect(`/rooms?error=${encodeURIComponent(r.error)}`);
   }
 
-  const supabase = getSupabaseServer();
-  const { data: room, error: roomErr } = await supabase
-    .from("rooms")
-    .select("id, status")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (roomErr) {
-    console.error("resolveMaintenanceAction: room lookup failed", roomErr);
-    redirect(`/rooms?error=${encodeURIComponent("Could not verify room.")}`);
-  }
-  if (!room) {
-    redirect(`/rooms?error=${encodeURIComponent("Room not found.")}`);
-  }
-  if (room.status !== "maintenance") {
-    redirect(
-      `/rooms?error=${encodeURIComponent("Room is not in maintenance.")}`,
-    );
-  }
-
-  const { error: rpcErr } = await supabase.rpc("resolve_maintenance_for_room", {
-    p_room_id: id,
-  });
-
-  if (rpcErr) {
-    console.error("resolveMaintenanceAction: rpc failed", rpcErr);
-    redirect(
-      `/rooms?error=${encodeURIComponent(rpcErr.message || "Could not resolve maintenance.")}`,
-    );
-  }
-
-  revalidatePath("/rooms");
-  revalidatePath("/dashboard");
   redirect("/rooms?resolvedMaintenance=1");
+}
+
+/**
+ * D1 - DESCRIBE: Non-redirecting resolve for inline table actions with `router.refresh()`.
+ * D2 - DECIDE: Matches `submitMaintenanceLogAction` pattern for consistent client handling.
+ * D3 - DESIGN: `{ ok, error }` for `RoomRowActions` transitions.
+ */
+export async function submitResolveMaintenanceAction(
+  roomId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, error: "Unauthorized" };
+  }
+  const r = await executeResolveMaintenance(roomId);
+  if (!r.ok) return { ok: false, error: r.error };
+  return { ok: true };
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InvoiceBillingVisual } from "@/components/billing/InvoiceBillingVisual";
+import { getStaffCurrency } from "@/lib/currency-server";
+import { withStaffCurrencyQuery } from "@/lib/currency-utils";
 import { getInvoiceBillingDetailById } from "@/lib/invoices-billing-queries";
 
 /**
@@ -14,7 +16,10 @@ export default async function BillingInvoicePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const data = await getInvoiceBillingDetailById(id);
+  const [data, currency] = await Promise.all([
+    getInvoiceBillingDetailById(id),
+    getStaffCurrency(),
+  ]);
   if (!data) {
     notFound();
   }
@@ -25,13 +30,13 @@ export default async function BillingInvoicePage({
         <div>
           <div className="flex flex-wrap gap-4 text-sm font-medium">
             <Link
-              href="/billing"
+              href={withStaffCurrencyQuery("/billing", currency)}
               className="text-indigo-600 transition-all duration-200 hover:underline"
             >
               ← Billing
             </Link>
             <Link
-              href="/invoices"
+              href={withStaffCurrencyQuery("/invoices", currency)}
               className="text-gray-500 transition-all duration-200 hover:text-indigo-600 hover:underline"
             >
               Invoices ledger
@@ -46,7 +51,11 @@ export default async function BillingInvoicePage({
         </div>
       </div>
 
-      <InvoiceBillingVisual data={data} invoiceId={id} />
+      <InvoiceBillingVisual
+        data={data}
+        invoiceId={id}
+        currency={currency}
+      />
     </div>
   );
 }

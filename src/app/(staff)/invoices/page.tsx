@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
+import { formatMoney, withStaffCurrencyQuery } from "@/lib/currency-utils";
+import { getStaffCurrency } from "@/lib/currency-server";
 import {
   invoiceGuestCellLabel,
   paymentStatusPillClass,
@@ -83,7 +85,10 @@ export default async function InvoicesPage({
     from || undefined,
     to || undefined,
   );
-  const { invoices, guestLookup } = await getInvoicesForList(range);
+  const [{ invoices, guestLookup }, currency] = await Promise.all([
+    getInvoicesForList(range),
+    getStaffCurrency(),
+  ]);
   const { headers, rows } = invoiceExportPayload(invoices, guestLookup);
   const stamp = new Date().toISOString().slice(0, 10);
   const filename = `invoices-${stamp}.csv`;
@@ -204,7 +209,7 @@ export default async function InvoicesPage({
                       </td>
                       <td className="px-4 py-3 text-gray-700">{room}</td>
                       <td className="px-4 py-3 tabular-nums text-gray-900">
-                        ${Number(inv.grand_total).toFixed(2)}
+                        {formatMoney(Number(inv.grand_total), currency)}
                       </td>
                       <td className="px-4 py-3 text-gray-700">
                         <span
@@ -220,13 +225,16 @@ export default async function InvoicesPage({
                         <div className="flex flex-wrap gap-3">
                           <Link
                             className="text-sm font-medium text-teal-600 transition-all duration-200 hover:text-teal-800 hover:underline"
-                            href={`/billing/invoice/${inv.id}`}
+                            href={withStaffCurrencyQuery(
+                              `/billing/invoice/${inv.id}`,
+                              currency,
+                            )}
                           >
                             Billing view
                           </Link>
                           <Link
                             className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
-                            href={`/invoices/${inv.id}`}
+                            href={withStaffCurrencyQuery(`/invoices/${inv.id}`, currency)}
                           >
                             Receipt
                           </Link>

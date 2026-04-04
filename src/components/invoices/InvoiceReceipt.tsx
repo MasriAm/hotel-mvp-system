@@ -1,4 +1,10 @@
 import Link from "next/link";
+import {
+  formatDualGrandTotal,
+  formatMoney,
+  withStaffCurrencyQuery,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
 import type { InvoiceReceiptData } from "@/lib/invoices-receipt-queries";
 
 /**
@@ -21,7 +27,13 @@ function categoryLabel(code: string): string {
  * D2 - DECIDE: Staff prove how checkout math included add-ons without opening the database.
  * D3 - DESIGN: Presentational only; all currency from `InvoiceReceiptData` (already rounded server-side).
  */
-export function InvoiceReceipt({ data }: { data: InvoiceReceiptData }) {
+export function InvoiceReceipt({
+  data,
+  currency,
+}: {
+  data: InvoiceReceiptData;
+  currency: StaffCurrency;
+}) {
   const issued = data.issuedAt
     ? new Date(data.issuedAt).toLocaleString()
     : "—";
@@ -72,7 +84,7 @@ export function InvoiceReceipt({ data }: { data: InvoiceReceiptData }) {
               <p className="text-xs text-gray-500">Base accommodation charges</p>
             </div>
             <p className="shrink-0 tabular-nums font-medium text-gray-900">
-              ${data.roomSubtotal.toFixed(2)}
+              {formatMoney(data.roomSubtotal, currency)}
             </p>
           </li>
           {data.serviceLines.map((line, i) => (
@@ -87,7 +99,7 @@ export function InvoiceReceipt({ data }: { data: InvoiceReceiptData }) {
                 <p className="text-xs text-gray-500">{line.note}</p>
               </div>
               <p className="shrink-0 tabular-nums font-medium text-gray-900">
-                ${line.amount.toFixed(2)}
+                {formatMoney(line.amount, currency)}
               </p>
             </li>
           ))}
@@ -98,18 +110,20 @@ export function InvoiceReceipt({ data }: { data: InvoiceReceiptData }) {
         <div className="flex justify-between">
           <dt className="text-gray-500">Subtotal</dt>
           <dd className="tabular-nums font-medium text-gray-900">
-            ${data.subtotal.toFixed(2)}
+            {formatMoney(data.subtotal, currency)}
           </dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-gray-500">Tax (15%)</dt>
           <dd className="tabular-nums font-medium text-gray-900">
-            ${data.taxAmount.toFixed(2)}
+            {formatMoney(data.taxAmount, currency)}
           </dd>
         </div>
-        <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-bold text-gray-900">
+        <div className="flex flex-col gap-1 border-t border-gray-100 pt-2 text-base font-bold text-gray-900 sm:flex-row sm:items-start sm:justify-between">
           <dt>Total due</dt>
-          <dd className="tabular-nums">${data.grandTotal.toFixed(2)}</dd>
+          <dd className="max-w-full text-right text-sm font-bold leading-snug sm:text-base">
+            {formatDualGrandTotal(data.grandTotal)}
+          </dd>
         </div>
       </dl>
 
@@ -120,7 +134,7 @@ export function InvoiceReceipt({ data }: { data: InvoiceReceiptData }) {
       <div className="mt-6 text-center">
         <Link
           className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:underline"
-          href="/invoices"
+          href={withStaffCurrencyQuery("/invoices", currency)}
         >
           ← Back to invoices
         </Link>

@@ -1,17 +1,32 @@
 import Link from "next/link";
+import { DashboardRoomStatus } from "@/components/dashboard/DashboardRoomStatus";
 import { DashboardWidgetCharts } from "@/components/dashboard/DashboardWidgetCharts";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import { RefreshPageButton } from "@/components/RefreshPageButton";
 import { MetricTile } from "@/components/staff/MetricTile";
+import { StaffRouteAutoRefresh } from "@/components/staff/StaffRouteAutoRefresh";
 import { growthVsBenchmark } from "@/lib/dashboard-chart-utils";
 import {
   getDashboardBundle,
   parseDashboardTimeframe,
   type DashboardTimeframe,
 } from "@/lib/dashboard-bundle-queries";
+import {
+  formatMoney,
+  withStaffCurrencyQuery,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
+import { getStaffCurrency } from "@/lib/currency-server";
+import { getRoomsForStaffTable } from "@/lib/rooms-queries";
 import { CARD_SHELL, PAGE_SECTION_TITLE } from "@/lib/ui-classes";
 
-function TimeframeToggle({ current }: { current: DashboardTimeframe }) {
+function TimeframeToggle({
+  current,
+  currency,
+}: {
+  current: DashboardTimeframe;
+  currency: StaffCurrency;
+}) {
   const items: { id: DashboardTimeframe; label: string }[] = [
     { id: "daily", label: "Daily" },
     { id: "weekly", label: "Weekly" },
@@ -22,10 +37,11 @@ function TimeframeToggle({ current }: { current: DashboardTimeframe }) {
     <div className="flex flex-wrap gap-2">
       {items.map(({ id, label }) => {
         const active = current === id;
+        const href = withStaffCurrencyQuery(`/dashboard?tf=${encodeURIComponent(id)}`, currency);
         return (
           <Link
             key={id}
-            href={`/dashboard?tf=${id}`}
+            href={href}
             scroll={false}
             className={[
               "rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ring-1",
@@ -58,8 +74,11 @@ export default async function DashboardPage({
   const tf = parseDashboardTimeframe(
     typeof params.tf === "string" ? params.tf : undefined,
   );
-
-  const bundle = await getDashboardBundle(tf);
+  const [currency, bundle, roomRows] = await Promise.all([
+    getStaffCurrency(),
+    getDashboardBundle(tf),
+    getRoomsForStaffTable(),
+  ]);
 
   const g = {
     avail: growthVsBenchmark(bundle.rooms.available, "avail"),
@@ -81,6 +100,7 @@ export default async function DashboardPage({
 
   return (
     <div className="space-y-8">
+      <StaffRouteAutoRefresh intervalMs={30_000} />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-700">
@@ -103,7 +123,7 @@ export default async function DashboardPage({
               Filter charts and period reservations; room counts and show-up stay live.
             </p>
           </div>
-          <TimeframeToggle current={tf} />
+          <TimeframeToggle current={tf} currency={currency} />
         </div>
       </section>
 
@@ -157,17 +177,20 @@ export default async function DashboardPage({
           />
           <MetricTile
             label="Revenue today"
-            value={`$${bundle.revenueToday.invoiced.toFixed(2)}`}
-            hint={`Paid $${bundle.revenueToday.paid.toFixed(2)} · Pending $${bundle.revenueToday.pending.toFixed(2)}`}
+            value={formatMoney(bundle.revenueToday.invoiced, currency)}
+            hint={`Paid ${formatMoney(bundle.revenueToday.paid, currency)} · Pending ${formatMoney(bundle.revenueToday.pending, currency)}`}
             tone="violet"
             growth={{ pct: g.revT, label: "vs. prior week (est.)" }}
           />
         </div>
       </div>
 
+      <DashboardRoomStatus rooms={roomRows} currency={currency} />
+
       <DashboardWidgetCharts
         revenueByRoomType={bundle.revenueByRoomType}
         occupancyTrend={bundle.occupancyTrend}
+        currency={currency}
       />
     </div>
   );

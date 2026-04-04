@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 
-export type SessionRole = "staff" | "admin";
+/** `admin` = full settings; `staff` / `desk_staff` = front desk (no `/admin`). */
+export type SessionRole = "staff" | "desk_staff" | "admin";
 
 export type SessionPayload = {
   userId: string;
@@ -56,7 +57,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload>
   if (typeof userId !== "string" || typeof username !== "string") {
     throw new Error("Invalid session token payload.");
   }
-  if (role !== "staff" && role !== "admin") {
+  if (role !== "staff" && role !== "desk_staff" && role !== "admin") {
     throw new Error("Invalid role in session token.");
   }
   return { userId, username, role };

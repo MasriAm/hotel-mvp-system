@@ -3,13 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MaterialIcon } from "@/components/MaterialIcon";
+import type { StaffCurrency } from "@/lib/currency-utils";
+import { withStaffCurrencyQuery } from "@/lib/currency-utils";
 
 /**
- * D1 - DESCRIBE: Renders primary app routes with `usePathname`-driven active styling; optional Admin link when `isAdmin` is true.
- * D2 - DECIDE: Active route feedback is purely visual—URLs and middleware behavior stay unchanged.
+ * D1 - DESCRIBE: Renders primary app routes with `usePathname`-driven active styling; Admin link only when `isAdmin` (JWT `role === "admin"`).
+ * D2 - DECIDE: `withStaffCurrencyQuery` appends `?curr=usd` or `?curr=local`; `collapsed` uses `title` for icon-only tooltips on `lg`.
  * D3 - DESIGN: `rounded-xl` rows with Material Icons Round; active = cyan wash + left border; Billing after Invoices.
  */
-export function StaffNavLinks({ isAdmin }: { isAdmin: boolean }) {
+export function StaffNavLinks({
+  isAdmin,
+  currency,
+  collapsed = false,
+}: {
+  isAdmin: boolean;
+  currency: StaffCurrency;
+  collapsed?: boolean;
+}) {
   const pathname = usePathname();
 
   const active = (href: string) => {
@@ -40,15 +50,17 @@ export function StaffNavLinks({ isAdmin }: { isAdmin: boolean }) {
     emphasize?: boolean;
   }) => (
     <Link
-      className={`${itemClass(href)} ${emphasize ? "font-semibold" : ""}`}
-      href={href}
+      className={`${itemClass(href)} ${emphasize ? "font-semibold" : ""} ${collapsed ? "lg:justify-center lg:gap-0 lg:px-2" : ""}`}
+      href={withStaffCurrencyQuery(href, currency)}
+      scroll={false}
+      title={collapsed ? label : undefined}
     >
       <MaterialIcon
         key={`${pathname}-${href}-${icon}`}
         name={icon}
-        className={`!text-xl ${active(href) ? "text-cyan-600" : "text-gray-400"}`}
+        className={`!text-xl shrink-0 ${active(href) ? "text-cyan-600" : "text-gray-400"}`}
       />
-      {label}
+      <span className={collapsed ? "lg:sr-only" : ""}>{label}</span>
     </Link>
   );
 
@@ -63,7 +75,7 @@ export function StaffNavLinks({ isAdmin }: { isAdmin: boolean }) {
       <NavItem href="/billing" label="Billing" icon="payments" />
       <NavItem href="/calendar" label="Calendar" icon="calendar_month" />
       {isAdmin ? (
-        <NavItem href="/admin/settings" label="Admin" icon="settings" />
+        <NavItem href="/admin/settings" label="Management" icon="settings" />
       ) : null}
     </nav>
   );

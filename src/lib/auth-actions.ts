@@ -48,8 +48,13 @@ export async function loginAction(formData: FormData): Promise<void> {
     );
   }
 
+  const rawRole = String(user.role ?? "staff").toLowerCase();
   const role =
-    user.role === "admin" ? "admin" : "staff";
+    rawRole === "admin"
+      ? "admin"
+      : rawRole === "desk_staff"
+        ? "desk_staff"
+        : "staff";
 
   let token: string;
   try {

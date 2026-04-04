@@ -1,3 +1,5 @@
+import { formatMoney } from "@/lib/currency-utils";
+import { getStaffCurrency } from "@/lib/currency-server";
 import {
   fetchPendingServiceRequests,
   fetchResolvedServiceRequests,
@@ -53,6 +55,7 @@ export default async function ServicesPage({
   searchParams: Promise<{ error?: string; resolved?: string }>;
 }) {
   const sp = await searchParams;
+  const currency = await getStaffCurrency();
   let pending: Awaited<ReturnType<typeof fetchPendingServiceRequests>> = [];
   let resolved: Awaited<ReturnType<typeof fetchResolvedServiceRequests>> = [];
   let loadError: string | null = null;
@@ -252,7 +255,7 @@ export default async function ServicesPage({
                     </td>
                     <td className="px-4 py-3 tabular-nums text-gray-900">
                       {row.charge_amount != null
-                        ? `$${Number(row.charge_amount).toFixed(2)}`
+                        ? formatMoney(Number(row.charge_amount), currency)
                         : "—"}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-gray-600">

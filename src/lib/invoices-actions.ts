@@ -1,6 +1,7 @@
 "use server";
 
 import { requireSession } from "./auth";
+import { localToUsd } from "./currency-utils";
 import { buildInvoicePdfHtml } from "./invoice-pdf-html";
 import {
   getBillingExportRows,
@@ -107,23 +108,28 @@ export async function exportBillingDataCsvAction(): Promise<
       "service_charges",
       "subtotal",
       "tax_15",
-      "grand_total",
+      "grand_total_local_aed",
+      "grand_total_usd",
       "payment_status",
     ];
-    const data = rows.map((r) => [
-      r.invoice_id,
-      r.guest_full_name,
-      r.guest_email,
-      r.check_in,
-      r.check_out,
-      r.room_number,
-      r.total_room_charges,
-      r.service_charges,
-      r.subtotal,
-      r.tax_15,
-      r.grand_total,
-      r.payment_status,
-    ]);
+    const data = rows.map((r) => {
+      const gt = Number(r.grand_total);
+      return [
+        r.invoice_id,
+        r.guest_full_name,
+        r.guest_email,
+        r.check_in,
+        r.check_out,
+        r.room_number,
+        r.total_room_charges,
+        r.service_charges,
+        r.subtotal,
+        r.tax_15,
+        Number.isFinite(gt) ? gt : "",
+        Number.isFinite(gt) ? Math.round(localToUsd(gt) * 100) / 100 : "",
+        r.payment_status,
+      ];
+    });
     const csv = rowsToCsvString(headers, data);
     const stamp = new Date().toISOString().slice(0, 10);
     const filename = `billing_data_${stamp}.csv`;

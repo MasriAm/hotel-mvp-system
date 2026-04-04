@@ -5,6 +5,8 @@ import {
   RoomMaintenanceForm,
   RoomsTable,
 } from "@/components/rooms/RoomForms";
+import { StaffRouteAutoRefresh } from "@/components/staff/StaffRouteAutoRefresh";
+import { getStaffCurrency } from "@/lib/currency-server";
 import { getRoomById, getRoomsForStaffTable } from "@/lib/rooms-queries";
 import { CARD_SHELL } from "@/lib/ui-classes";
 
@@ -30,7 +32,10 @@ export default async function RoomsPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const rooms = await getRoomsForStaffTable();
+  const [rooms, currency] = await Promise.all([
+    getRoomsForStaffTable(),
+    getStaffCurrency(),
+  ]);
   const bookDate =
     typeof params.bookDate === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(params.bookDate)
@@ -45,6 +50,7 @@ export default async function RoomsPage({
 
   return (
     <div className="space-y-8">
+      <StaffRouteAutoRefresh intervalMs={30_000} />
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">
           Inventory
@@ -89,7 +95,11 @@ export default async function RoomsPage({
         </div>
       ) : null}
 
-      {!editRoom ? <RoomCreateForm /> : <RoomEditForm room={editRoom} />}
+      {!editRoom ? (
+        <RoomCreateForm />
+      ) : (
+        <RoomEditForm room={editRoom} currency={currency} />
+      )}
 
       {params.logMaintenance && !lockedMaintenanceRoom ? (
         <div
@@ -112,7 +122,7 @@ export default async function RoomsPage({
           Live inventory and nightly rates.
         </p>
         <div className="mt-6">
-          <RoomsTable rooms={rooms} />
+          <RoomsTable rooms={rooms} currency={currency} />
         </div>
       </section>
 

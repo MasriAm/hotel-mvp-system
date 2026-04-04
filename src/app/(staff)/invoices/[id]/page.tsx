@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InvoiceReceipt } from "@/components/invoices/InvoiceReceipt";
+import { getStaffCurrency } from "@/lib/currency-server";
+import { withStaffCurrencyQuery } from "@/lib/currency-utils";
 import { getInvoiceReceiptById } from "@/lib/invoices-receipt-queries";
 
 /**
@@ -14,7 +16,10 @@ export default async function InvoiceReceiptPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const data = await getInvoiceReceiptById(id);
+  const [data, currency] = await Promise.all([
+    getInvoiceReceiptById(id),
+    getStaffCurrency(),
+  ]);
   if (!data) {
     notFound();
   }
@@ -23,7 +28,7 @@ export default async function InvoiceReceiptPage({
     <div className="space-y-8">
       <div>
         <Link
-          href="/invoices"
+          href={withStaffCurrencyQuery("/invoices", currency)}
           className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:underline"
         >
           ← Invoices
@@ -35,7 +40,7 @@ export default async function InvoiceReceiptPage({
           Line items include the room folio plus resolved guest services.
         </p>
       </div>
-      <InvoiceReceipt data={data} />
+      <InvoiceReceipt data={data} currency={currency} />
     </div>
   );
 }

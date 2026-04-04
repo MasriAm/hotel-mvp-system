@@ -4,6 +4,10 @@ import {
   deleteGuestAction,
   updateGuestAction,
 } from "@/lib/guests-actions";
+import {
+  withStaffCurrencyQuery,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
 import type { GuestRecord, GuestStaffRow } from "@/lib/guests-queries";
 import {
   ACTION_CANCEL,
@@ -96,7 +100,13 @@ export function GuestCreateForm() {
  * D2 - DECIDE: Typos at check-in must be fixable without deleting the guest row and losing booking history.
  * D3 - DESIGN: Hidden `id` field; `GuestRecord` supplies defaults; cancel link clears `edit` query; left accent for edit mode.
  */
-export function GuestEditForm({ guest }: { guest: GuestRecord }) {
+export function GuestEditForm({
+  guest,
+  currency,
+}: {
+  guest: GuestRecord;
+  currency: StaffCurrency;
+}) {
   return (
     <section className={`${cardClass} border-l-4 border-l-cyan-500`}>
       <h2 className="mb-6 text-lg font-semibold text-gray-900">
@@ -170,7 +180,10 @@ export function GuestEditForm({ guest }: { guest: GuestRecord }) {
           <button type="submit" className={BTN_PRIMARY_CYAN}>
             Save changes
           </button>
-          <a className={`${ACTION_CANCEL} py-2.5`} href="/guests">
+          <a
+            className={`${ACTION_CANCEL} py-2.5`}
+            href={withStaffCurrencyQuery("/guests", currency)}
+          >
             Cancel
           </a>
         </div>
@@ -184,7 +197,13 @@ export function GuestEditForm({ guest }: { guest: GuestRecord }) {
  * D2 - DECIDE: Reception opens the guest profile for booking history without hunting UUIDs in the URL bar.
  * D3 - DESIGN: Maps `GuestRecord[]`; name links to `/guests/[id]`; edit uses `?edit=`; actions column matches rooms table density.
  */
-export function GuestsTable({ guests }: { guests: GuestStaffRow[] }) {
+export function GuestsTable({
+  guests,
+  currency,
+}: {
+  guests: GuestStaffRow[];
+  currency: StaffCurrency;
+}) {
   if (guests.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-cyan-200/80 bg-cyan-50/30 px-6 py-14 text-center">
@@ -234,7 +253,7 @@ export function GuestsTable({ guests }: { guests: GuestStaffRow[] }) {
               <td className="px-4 py-3 font-medium text-gray-900">
                 <Link
                   className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
-                  href={`/guests/${g.id}`}
+                  href={withStaffCurrencyQuery(`/guests/${g.id}`, currency)}
                 >
                   {g.full_name}
                 </Link>
@@ -251,7 +270,10 @@ export function GuestsTable({ guests }: { guests: GuestStaffRow[] }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <a
                     className={ACTION_EDIT}
-                    href={`/guests?edit=${encodeURIComponent(g.id)}`}
+                    href={withStaffCurrencyQuery(
+                      `/guests?edit=${encodeURIComponent(g.id)}`,
+                      currency,
+                    )}
                   >
                     Edit
                   </a>

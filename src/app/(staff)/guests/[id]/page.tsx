@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatMoney, withStaffCurrencyQuery } from "@/lib/currency-utils";
+import { getStaffCurrency } from "@/lib/currency-server";
 import {
   countGuestCompletedStays,
   getGuestBookingsTimeline,
@@ -56,12 +58,14 @@ export default async function GuestDetailPage({
 }) {
   const { id } = await params;
 
-  const [guest, timeline, lifetimePaid, completedStays] = await Promise.all([
-    getGuestProfile(id),
-    getGuestBookingsTimeline(id),
-    getGuestLifetimePaidTotal(id),
-    countGuestCompletedStays(id),
-  ]);
+  const [guest, timeline, lifetimePaid, completedStays, currency] =
+    await Promise.all([
+      getGuestProfile(id),
+      getGuestBookingsTimeline(id),
+      getGuestLifetimePaidTotal(id),
+      countGuestCompletedStays(id),
+      getStaffCurrency(),
+    ]);
 
   if (!guest) {
     notFound();
@@ -74,7 +78,7 @@ export default async function GuestDetailPage({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Link
-            href="/guests"
+            href={withStaffCurrencyQuery("/guests", currency)}
             className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:underline"
           >
             ← Guests
@@ -97,7 +101,7 @@ export default async function GuestDetailPage({
             Lifetime spent (paid invoices)
           </p>
           <p className="mt-2 text-3xl font-bold tabular-nums text-gray-900">
-            ${lifetimePaid.toFixed(2)}
+            {formatMoney(lifetimePaid, currency)}
           </p>
         </div>
         <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
@@ -168,7 +172,8 @@ export default async function GuestDetailPage({
                 </p>
                 {row.total_amount != null ? (
                   <p className="text-xs text-gray-500">
-                    Booking total: ${Number(row.total_amount).toFixed(2)}
+                    Booking total:{" "}
+                    {formatMoney(Number(row.total_amount), currency)}
                   </p>
                 ) : null}
               </li>

@@ -1,3 +1,8 @@
+import {
+  formatDualGrandTotal,
+  formatMoney,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
 import type { InvoiceBillingDetail } from "@/lib/invoices-billing-queries";
 import { DownloadInvoicePdfButton } from "./DownloadInvoicePdfButton";
 
@@ -9,9 +14,11 @@ import { DownloadInvoicePdfButton } from "./DownloadInvoicePdfButton";
 export function InvoiceBillingVisual({
   data,
   invoiceId,
+  currency,
 }: {
   data: InvoiceBillingDetail;
   invoiceId: string;
+  currency: StaffCurrency;
 }) {
   const issued =
     data.issuedAt != null
@@ -132,10 +139,10 @@ export function InvoiceBillingVisual({
                     {line.qty}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums text-gray-700">
-                    AED {line.unitPrice.toFixed(2)}
+                    {formatMoney(line.unitPrice, currency)}
                   </td>
                   <td className="px-4 py-3 text-right text-base font-semibold tabular-nums text-gray-900">
-                    AED {line.total.toFixed(2)}
+                    {formatMoney(line.total, currency)}
                   </td>
                 </tr>
               ))}
@@ -149,20 +156,22 @@ export function InvoiceBillingVisual({
           <div className="flex justify-between text-sm">
             <span className="text-teal-100/90">Subtotal</span>
             <span className="font-semibold tabular-nums">
-              AED {data.subtotal.toFixed(2)}
+              {formatMoney(data.subtotal, currency)}
             </span>
           </div>
           <div className="mt-2 flex justify-between text-sm">
             <span className="text-teal-100/90">Tax ({data.taxPercent}%)</span>
-            <span className="tabular-nums">AED {data.taxAmount.toFixed(2)}</span>
+            <span className="tabular-nums">
+              {formatMoney(data.taxAmount, currency)}
+            </span>
           </div>
           <div className="mt-4 border-t border-white/20 pt-4">
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex flex-col items-end gap-1 text-right">
               <span className="text-[10px] font-bold uppercase tracking-wider text-teal-100">
                 Grand total
               </span>
-              <span className="text-2xl font-extrabold tabular-nums tracking-tight">
-                AED {data.grandTotal.toFixed(2)}
+              <span className="max-w-full text-base font-extrabold leading-snug tracking-tight">
+                {formatDualGrandTotal(data.grandTotal)}
               </span>
             </div>
           </div>

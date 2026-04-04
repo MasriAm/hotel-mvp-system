@@ -1,17 +1,18 @@
 import Link from "next/link";
 import {
   createRoomAction,
-  deleteRoomAction,
   logMaintenanceAction,
   resolveMaintenanceAction,
   updateRoomAction,
 } from "@/lib/rooms-actions";
+import { RoomRowActions } from "@/components/rooms/RoomRowActions";
+import {
+  formatMoney,
+  withStaffCurrencyQuery,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
 import type { RoomRecord, RoomStaffRow } from "@/lib/rooms-queries";
 import {
-  ACTION_DELETE,
-  ACTION_EDIT,
-  ACTION_LOG,
-  ACTION_RESOLVE,
   ACTION_CANCEL,
   BTN_PRIMARY_CYAN,
   BTN_PRIMARY_EMERALD,
@@ -167,7 +168,13 @@ export function RoomCreateForm() {
  * D2 - DECIDE: Staff must correct typos in room numbers or change status when housekeeping finishes cleaning.
  * D3 - DESIGN: Posts to `updateRoomAction`; left accent border distinguishes edit mode; same input system as create.
  */
-export function RoomEditForm({ room }: { room: RoomRecord }) {
+export function RoomEditForm({
+  room,
+  currency,
+}: {
+  room: RoomRecord;
+  currency: StaffCurrency;
+}) {
   return (
     <section
       className={`${cardClass} border-l-4 border-l-cyan-500`}
@@ -279,7 +286,10 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
           <button type="submit" className={btnPrimary}>
             Save changes
           </button>
-          <a className={`${ACTION_CANCEL} py-2.5`} href="/rooms">
+          <a
+            className={`${ACTION_CANCEL} py-2.5`}
+            href={withStaffCurrencyQuery("/rooms", currency)}
+          >
             Cancel
           </a>
         </div>
@@ -289,11 +299,17 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
 }
 
 /**
- * D1 - DESCRIBE: Table listing all rooms with a per-row delete control bound to `deleteRoomAction`.
+ * D1 - DESCRIBE: Table listing all rooms; row actions use `RoomRowActions` (modal maintenance + soft refresh).
  * D2 - DECIDE: Staff must see status at a glance and remove stray test rooms without leaving the page flow.
  * D3 - DESIGN: Receives `rooms` array; header row uses gray-50 + uppercase labels; row dividers `border-gray-50`; status as pills.
  */
-export function RoomsTable({ rooms }: { rooms: RoomStaffRow[] }) {
+export function RoomsTable({
+  rooms,
+  currency,
+}: {
+  rooms: RoomStaffRow[];
+  currency: StaffCurrency;
+}) {
   if (rooms.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-14 text-center">
@@ -353,7 +369,10 @@ export function RoomsTable({ rooms }: { rooms: RoomStaffRow[] }) {
                 {r.occupantGuestId && r.occupantName ? (
                   <Link
                     className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
-                    href={`/guests/${encodeURIComponent(r.occupantGuestId)}`}
+                    href={withStaffCurrencyQuery(
+                      `/guests/${encodeURIComponent(r.occupantGuestId)}`,
+                      currency,
+                    )}
                   >
                     {r.occupantName}
                   </Link>
@@ -363,43 +382,18 @@ export function RoomsTable({ rooms }: { rooms: RoomStaffRow[] }) {
               </td>
               <td className="px-4 py-3 text-gray-600">{r.floor ?? "—"}</td>
               <td className="px-4 py-3 tabular-nums text-gray-700">
-                {Number(r.nightly_rate).toFixed(2)}
+                {formatMoney(Number(r.nightly_rate), currency)}
               </td>
               <td className="px-4 py-3 tabular-nums text-gray-700">
                 {r.max_occupancy}
               </td>
               <td className="px-4 py-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    className={ACTION_EDIT}
-                    href={`/rooms?edit=${encodeURIComponent(r.id)}`}
-                  >
-                    Edit
-                  </a>
-                  {r.status === "maintenance" ? (
-                    <form
-                      action={resolveMaintenanceAction.bind(null, r.id)}
-                      className="inline-flex items-center"
-                    >
-                      <button type="submit" className={ACTION_RESOLVE}>
-                        Resolve
-                      </button>
-                    </form>
-                  ) : (
-                    <a
-                      className={ACTION_LOG}
-                      href={`/rooms?logMaintenance=${encodeURIComponent(r.id)}`}
-                    >
-                      Log maintenance
-                    </a>
-                  )}
-                  <form action={deleteRoomAction} className="inline-flex items-center">
-                    <input type="hidden" name="id" value={r.id} />
-                    <button type="submit" className={ACTION_DELETE}>
-                      Delete
-                    </button>
-                  </form>
-                </div>
+                <RoomRowActions
+                  roomId={r.id}
+                  roomNumber={r.room_number}
+                  status={r.status}
+                  currency={currency}
+                />
               </td>
             </tr>
           ))}

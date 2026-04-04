@@ -1,5 +1,6 @@
 import { BookingCalendar } from "@/components/calendar/BookingCalendar";
 import { MetricTile } from "@/components/staff/MetricTile";
+import { getStaffCurrency } from "@/lib/currency-server";
 import {
   type CalendarBookingRow,
   getBookingsForCalendarMonth,
@@ -42,9 +43,10 @@ export default async function CalendarPage({
 }) {
   const params = await searchParams;
   const { year, month } = parseCalendarMonthParam(params.m);
-  const [bookings, rooms] = await Promise.all([
+  const [bookings, rooms, currency] = await Promise.all([
     getBookingsForCalendarMonth(year, month),
     getRooms(),
+    getStaffCurrency(),
   ]);
   const stats = bookingMonthStatusStats(bookings);
   const roomRows = rooms.map((r) => ({
@@ -89,6 +91,7 @@ export default async function CalendarPage({
         month={month}
         bookings={bookings}
         rooms={roomRows}
+        currency={currency}
         interactive
         className="border-violet-100 bg-gradient-to-br from-violet-50/40 to-white ring-violet-100/70"
       />

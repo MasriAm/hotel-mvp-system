@@ -4,6 +4,12 @@ import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { ExportBillingCsvButton } from "@/components/billing/ExportBillingCsvButton";
 import { MetricTile } from "@/components/staff/MetricTile";
 import {
+  formatMoney,
+  withStaffCurrencyQuery,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
+import { getStaffCurrency } from "@/lib/currency-server";
+import {
   invoiceGuestCellLabel,
   paymentStatusPillClass,
 } from "@/lib/invoice-payment-status-styles";
@@ -40,10 +46,6 @@ function invoiceRangeAedTotals(rows: InvoiceListRow[]): {
   return { invoiced, paid, pending };
 }
 
-function formatAed(n: number): string {
-  return `AED ${n.toFixed(2)}`;
-}
-
 /**
  * D1 - DESCRIBE: Billing hub with issued-invoice ledger, date filter, CSV export, and links to the visual billing invoice.
  * D2 - DECIDE: CSV uses `exportBillingDataCsvAction` (all pending/paid); table respects URL date bounds like the invoices page.
@@ -61,7 +63,11 @@ export default async function BillingPage({
     from || undefined,
     to || undefined,
   );
-  const { invoices, guestLookup } = await getInvoicesForList(range);
+  const [bundle, currency] = await Promise.all([
+    getInvoicesForList(range),
+    getStaffCurrency(),
+  ]);
+  const { invoices, guestLookup } = bundle;
   const aed = invoiceRangeAedTotals(invoices);
 
   return (
@@ -85,13 +91,17 @@ export default async function BillingPage({
         />
         <MetricTile
           label="Total invoiced (range)"
-          value={formatAed(aed.invoiced)}
+          value={formatMoney(aed.invoiced, currency)}
           tone="indigo"
         />
-        <MetricTile label="Paid (range)" value={formatAed(aed.paid)} tone="emerald" />
+        <MetricTile
+          label="Paid (range)"
+          value={formatMoney(aed.paid, currency)}
+          tone="emerald"
+        />
         <MetricTile
           label="Pending (range)"
-          value={formatAed(aed.pending)}
+          value={formatMoney(aed.pending, currency)}
           tone="amber"
         />
       </div>
@@ -127,7 +137,11 @@ export default async function BillingPage({
           <ExportBillingCsvButton />
         </div>
         <div className="mt-6 overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
-          <BillingInvoiceTable rows={invoices} guestLookup={guestLookup} />
+          <BillingInvoiceTable
+            rows={invoices}
+            guestLookup={guestLookup}
+            currency={currency}
+          />
         </div>
       </section>
     </div>
@@ -142,9 +156,11 @@ export default async function BillingPage({
 function BillingInvoiceTable({
   rows,
   guestLookup,
+  currency,
 }: {
   rows: InvoiceListRow[];
   guestLookup: Map<string, string>;
+  currency: StaffCurrency;
 }) {
   return (
     <table className="min-w-full text-left text-sm text-gray-800">
@@ -190,7 +206,7 @@ function BillingInvoiceTable({
                 </td>
                 <td className="px-4 py-3 text-gray-700">{room}</td>
                 <td className="px-4 py-3 font-medium tabular-nums text-indigo-900">
-                  AED {Number(inv.grand_total).toFixed(2)}
+                  {formatMoney(Number(inv.grand_total), currency)}
                 </td>
                 <td className="px-4 py-3 text-gray-700">
                   <span className={paymentStatusPillClass(inv.payment_status)}>
@@ -201,13 +217,16 @@ function BillingInvoiceTable({
                   <div className="flex flex-wrap gap-3">
                     <Link
                       className="text-sm font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
-                      href={`/billing/invoice/${inv.id}`}
+                      href={withStaffCurrencyQuery(
+                        `/billing/invoice/${inv.id}`,
+                        currency,
+                      )}
                     >
                       View invoice
                     </Link>
                     <Link
                       className="text-sm font-medium text-gray-700 transition-all duration-200 hover:text-cyan-800 hover:underline"
-                      href={`/invoices/${inv.id}`}
+                      href={withStaffCurrencyQuery(`/invoices/${inv.id}`, currency)}
                     >
                       Receipt
                     </Link>

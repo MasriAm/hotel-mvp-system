@@ -5,6 +5,7 @@ import {
   GuestsTable,
 } from "@/components/guests/GuestForms";
 import { MetricTile } from "@/components/staff/MetricTile";
+import { getStaffCurrency } from "@/lib/currency-server";
 import { getGuestById, getGuestsForStaffTable } from "@/lib/guests-queries";
 import { CARD_SHELL } from "@/lib/ui-classes";
 
@@ -26,7 +27,10 @@ export default async function GuestsPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const guests = await getGuestsForStaffTable();
+  const [guests, currency] = await Promise.all([
+    getGuestsForStaffTable(),
+    getStaffCurrency(),
+  ]);
   const editingId = params.edit ?? "";
   const editGuest = editingId ? await getGuestById(editingId) : null;
 
@@ -72,7 +76,11 @@ export default async function GuestsPage({
         </div>
       ) : null}
 
-      {!editGuest ? <GuestCreateForm /> : <GuestEditForm guest={editGuest} />}
+      {!editGuest ? (
+        <GuestCreateForm />
+      ) : (
+        <GuestEditForm guest={editGuest} currency={currency} />
+      )}
 
       <section
         className={`${CARD_SHELL} border-cyan-100 bg-gradient-to-br from-cyan-50/30 to-white p-6 sm:p-8`}
@@ -82,7 +90,7 @@ export default async function GuestsPage({
           Registry for check-in and bookings.
         </p>
         <div className="mt-6">
-          <GuestsTable guests={guests} />
+          <GuestsTable guests={guests} currency={currency} />
         </div>
       </section>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   Bar,
   BarChart,
@@ -15,24 +16,44 @@ import type {
   OccupancyTrendPoint,
   RevenueByRoomTypeRow,
 } from "@/lib/dashboard-bundle-queries";
+import {
+  formatMoney,
+  localToUsd,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
 import { CARD_SHELL } from "@/lib/ui-classes";
 import { MaterialIcon } from "@/components/MaterialIcon";
 
+const usdTick = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
 /**
  * D1 - DESCRIBE: Two compact Recharts widgets: revenue by room type (bars) and occupancy trend (line).
- * D2 - DECIDE: Client-only island so the dashboard server page stays a thin data loader; props are JSON-serializable.
+ * D2 - DECIDE: Revenue series converts to USD when `currency === 'usd'` so bar heights match the header toggle.
  * D3 - DESIGN: Side-by-side on `lg`, stacked on small screens; matches global bento `CARD_SHELL`.
  */
 export function DashboardWidgetCharts({
   revenueByRoomType,
   occupancyTrend,
+  currency,
 }: {
   revenueByRoomType: RevenueByRoomTypeRow[];
   occupancyTrend: OccupancyTrendPoint[];
+  currency: StaffCurrency;
 }) {
-  const revData = revenueByRoomType.length
-    ? revenueByRoomType
-    : [{ roomType: "—", revenue: 0 }];
+  const revData = useMemo(() => {
+    const base = revenueByRoomType.length
+      ? revenueByRoomType
+      : [{ roomType: "—", revenue: 0 }];
+    return base.map((r) => ({
+      ...r,
+      revenue:
+        currency === "usd" ? localToUsd(r.revenue) : r.revenue,
+    }));
+  }, [revenueByRoomType, currency]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -63,7 +84,11 @@ export function DashboardWidgetCharts({
                 tick={{ fontSize: 11, fill: "#9ca3af" }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => `$${v}`}
+                tickFormatter={(v) =>
+                  currency === "usd"
+                    ? usdTick.format(Number(v))
+                    : `${Number(v).toLocaleString("en-AE", { maximumFractionDigits: 0 })}`
+                }
               />
               <Tooltip
                 contentStyle={{
@@ -71,7 +96,18 @@ export function DashboardWidgetCharts({
                   border: "1px solid #f3f4f6",
                   boxShadow: "0 8px 30px rgb(0,0,0,0.06)",
                 }}
-                formatter={(value) => [`$${Number(value).toFixed(2)}`, "Revenue"]}
+                formatter={(value) => {
+                  const n = Number(value);
+                  return [
+                    currency === "usd"
+                      ? new Intl.NumberFormat("en-US", {
+                          style: "currency",
+                          currency: "USD",
+                        }).format(n)
+                      : formatMoney(n, "local"),
+                    "Revenue",
+                  ];
+                }}
               />
               <Bar dataKey="revenue" fill="#0891b2" radius={[6, 6, 0, 0]} />
             </BarChart>

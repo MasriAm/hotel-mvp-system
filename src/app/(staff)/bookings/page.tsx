@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { BookingForm } from "@/components/bookings/BookingForm";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
+import { formatMoney, withStaffCurrencyQuery } from "@/lib/currency-utils";
+import { getStaffCurrency } from "@/lib/currency-server";
 import { getGuests } from "@/lib/guests-queries";
 import { getRooms } from "@/lib/rooms-queries";
 import {
@@ -83,10 +85,11 @@ export default async function BookingsPage({
     from || undefined,
     to || undefined,
   );
-  const [bookings, guestRows, roomRows] = await Promise.all([
+  const [bookings, guestRows, roomRows, currency] = await Promise.all([
     getBookingsForList(range),
     getGuests(),
     getRooms(),
+    getStaffCurrency(),
   ]);
   const { headers, rows } = bookingExportPayload(bookings);
   const guestOptions = guestRows.map((g) => ({
@@ -208,7 +211,10 @@ export default async function BookingsPage({
                       <td className="px-4 py-3">
                         <Link
                           className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
-                          href={`/guests/${b.guest_id}`}
+                          href={withStaffCurrencyQuery(
+                            `/guests/${b.guest_id}`,
+                            currency,
+                          )}
                         >
                           {guest}
                         </Link>
@@ -226,7 +232,7 @@ export default async function BookingsPage({
                       </td>
                       <td className="px-4 py-3 tabular-nums text-gray-900">
                         {b.total_amount != null
-                          ? `$${Number(b.total_amount).toFixed(2)}`
+                          ? formatMoney(Number(b.total_amount), currency)
                           : "—"}
                       </td>
                     </tr>

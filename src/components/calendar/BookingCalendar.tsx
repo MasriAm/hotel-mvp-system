@@ -8,6 +8,10 @@ import {
   shiftCalendarMonth,
   type CalendarBookingRow,
 } from "@/lib/calendar-queries";
+import {
+  withStaffCurrencyQuery,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
 import { MaterialIcon } from "@/components/MaterialIcon";
 
 /**
@@ -168,6 +172,7 @@ export function BookingCalendar({
   className,
   interactive = false,
   calendarBasePath = "/calendar",
+  currency,
 }: {
   year: number;
   month: number;
@@ -176,6 +181,7 @@ export function BookingCalendar({
   className?: string;
   interactive?: boolean;
   calendarBasePath?: string;
+  currency: StaffCurrency;
 }) {
   const [dayModalDate, setDayModalDate] = useState<string | null>(null);
   const [detailBooking, setDetailBooking] = useState<CalendarBookingRow | null>(
@@ -355,13 +361,19 @@ export function BookingCalendar({
           <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
           <div className="flex gap-2">
             <Link
-              href={`${calendarBasePath}?m=${prevQ}`}
+              href={withStaffCurrencyQuery(
+                `${calendarBasePath}?m=${prevQ}`,
+                currency,
+              )}
               className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98]"
             >
               Previous
             </Link>
             <Link
-              href={`${calendarBasePath}?m=${nextQ}`}
+              href={withStaffCurrencyQuery(
+                `${calendarBasePath}?m=${nextQ}`,
+                currency,
+              )}
               className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98]"
             >
               Next
@@ -454,7 +466,10 @@ export function BookingCalendar({
             </div>
             <div className="mt-6 flex flex-col gap-3">
               <Link
-                href={`/rooms?bookDate=${encodeURIComponent(dayModalDate)}`}
+                href={withStaffCurrencyQuery(
+                  `/rooms?bookDate=${encodeURIComponent(dayModalDate)}`,
+                  currency,
+                )}
                 className="flex items-center justify-center gap-2 rounded-xl border border-cyan-200 bg-cyan-50/80 px-4 py-3 text-sm font-semibold text-cyan-900 shadow-sm ring-1 ring-cyan-100/80 transition-all hover:bg-cyan-50"
                 onClick={() => setDayModalDate(null)}
               >
@@ -462,7 +477,10 @@ export function BookingCalendar({
                 Book room for {dayModalDate}
               </Link>
               <Link
-                href={`/bookings?from=${encodeURIComponent(dayModalDate)}&to=${encodeURIComponent(dayModalDate)}`}
+                href={withStaffCurrencyQuery(
+                  `/bookings?from=${encodeURIComponent(dayModalDate)}&to=${encodeURIComponent(dayModalDate)}`,
+                  currency,
+                )}
                 className="flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-4 py-3 text-sm font-semibold text-indigo-900 shadow-sm ring-1 ring-indigo-100/80 transition-all hover:bg-indigo-50"
                 onClick={() => setDayModalDate(null)}
               >
@@ -554,7 +572,10 @@ export function BookingCalendar({
             </dl>
             <div className="mt-6 flex flex-col gap-2">
               <Link
-                href={`/guests/${encodeURIComponent(detailBooking.guest_id)}`}
+                href={withStaffCurrencyQuery(
+                  `/guests/${encodeURIComponent(detailBooking.guest_id)}`,
+                  currency,
+                )}
                 className="flex items-center justify-center gap-2 rounded-xl bg-cyan-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-cyan-700"
                 onClick={() => setDetailBooking(null)}
               >

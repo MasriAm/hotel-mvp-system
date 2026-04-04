@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HighlightMatch } from "@/components/HighlightMatch";
 import { MaterialIcon } from "@/components/MaterialIcon";
+import {
+  withStaffCurrencyQuery,
+  type StaffCurrency,
+} from "@/lib/currency-utils";
 
 type HitGuest = {
   kind: "guest";
@@ -47,7 +51,11 @@ const emptyResponse: SearchResponse = {
  * D2 - DECIDE: Judges see one omnibox instead of three separate lookups during the walkthrough.
  * D3 - DESIGN: Manages dropdown open state, outside click + Escape, 320ms debounce, and loading/empty/error-friendly copy.
  */
-export function GlobalSearchBar() {
+export function GlobalSearchBar({
+  currency,
+}: {
+  currency: StaffCurrency;
+}) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -173,7 +181,7 @@ export function GlobalSearchBar() {
                     {data.guests.map((g) => (
                       <li key={g.id}>
                         <Link
-                          href={`/guests/${g.id}`}
+                          href={withStaffCurrencyQuery(`/guests/${g.id}`, currency)}
                           className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-cyan-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
                         >
@@ -198,7 +206,10 @@ export function GlobalSearchBar() {
                     {data.rooms.map((r) => (
                       <li key={r.id}>
                         <Link
-                          href={`/rooms?edit=${encodeURIComponent(r.id)}`}
+                          href={withStaffCurrencyQuery(
+                            `/rooms?edit=${encodeURIComponent(r.id)}`,
+                            currency,
+                          )}
                           className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-cyan-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
                         >
@@ -225,7 +236,7 @@ export function GlobalSearchBar() {
                     {data.bookings.map((b) => (
                       <li key={b.id}>
                         <Link
-                          href="/bookings"
+                          href={withStaffCurrencyQuery("/bookings", currency)}
                           className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-cyan-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
                         >
