@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
 import { formatMoney, withStaffCurrencyQuery } from "@/lib/currency-utils";
 import { getStaffCurrency } from "@/lib/currency-server";
 import {
@@ -87,11 +88,14 @@ export default async function GuestDetailPage({
             {guest.full_name}
           </h1>
           <p className="mt-1 text-sm text-gray-500">{guest.email}</p>
-          {returning ? (
-            <span className="mt-3 inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800">
-              Returning guest
-            </span>
-          ) : null}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {guest.is_vip ? <VipGoldBadge /> : null}
+            {returning ? (
+              <span className="inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800">
+                Returning guest
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 

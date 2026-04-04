@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { MaterialIcon } from "@/components/MaterialIcon";
+import { GuestVipToggle } from "@/components/guests/GuestVipToggle";
+import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
 import {
   createGuestAction,
   deleteGuestAction,
@@ -177,6 +179,7 @@ export function GuestEditForm({
             defaultValue={guest.id_document ?? ""}
           />
         </div>
+        <GuestVipToggle guestId={guest.id} initialIsVip={guest.is_vip} />
         <div className="flex flex-wrap items-end gap-3">
           <button type="submit" className={BTN_PRIMARY_CYAN}>
             Save changes
@@ -259,6 +262,7 @@ export function GuestsTable({
                   >
                     {g.full_name}
                   </Link>
+                  {g.is_vip ? <VipGoldBadge /> : null}
                   {g.completedStaysCount > 1 ? (
                     <span
                       className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800 shadow-sm ring-1 ring-violet-100/80"

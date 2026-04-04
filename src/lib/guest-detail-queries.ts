@@ -30,7 +30,9 @@ export async function getGuestProfile(id: string): Promise<GuestRecord | null> {
     console.error("getGuestProfile: query failed", error);
     throw new Error("Could not load guest.");
   }
-  return data as GuestRecord | null;
+  if (!data) return null;
+  const g = data as GuestRecord & { is_vip?: boolean };
+  return { ...g, is_vip: Boolean(g.is_vip) } as GuestRecord;
 }
 
 /**

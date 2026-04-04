@@ -55,3 +55,16 @@ export async function requireSession(): Promise<SessionPayload> {
   }
   return session;
 }
+
+/**
+ * D1 - DESCRIBE: Same as `requireSession` but requires JWT `role === "admin"` for billing, services, and settings.
+ * D2 - DECIDE: Mirrors middleware rules so server actions cannot be invoked without an admin session.
+ * D3 - DESIGN: Throws `Error("Forbidden")` for stable handling in actions.
+ */
+export async function requireAdmin(): Promise<SessionPayload> {
+  const session = await requireSession();
+  if (session.role !== "admin") {
+    throw new Error("Forbidden");
+  }
+  return session;
+}

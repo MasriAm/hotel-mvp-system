@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { DashboardArrivalDepartureCards } from "@/components/dashboard/DashboardArrivalDepartureCards";
 import { DashboardFloorPlan } from "@/components/dashboard/DashboardFloorPlan";
-import { DashboardRoomStatus } from "@/components/dashboard/DashboardRoomStatus";
 import { DashboardWidgetCharts } from "@/components/dashboard/DashboardWidgetCharts";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import { RefreshPageButton } from "@/components/RefreshPageButton";
 import { MetricTile } from "@/components/staff/MetricTile";
 import { growthVsBenchmark } from "@/lib/dashboard-chart-utils";
+import {
+  getTodayArrivalsAndDepartures,
+  getVipsCurrentlyInHouse,
+} from "@/lib/dashboard-arrivals-queries";
 import {
   getDashboardBundle,
   parseDashboardTimeframe,
@@ -17,7 +20,6 @@ import {
   withStaffCurrencyQuery,
   type StaffCurrency,
 } from "@/lib/currency-utils";
-import { getTodayArrivalsAndDepartures } from "@/lib/dashboard-arrivals-queries";
 import { getStaffCurrency } from "@/lib/currency-server";
 import { getRoomsForStaffTable } from "@/lib/rooms-queries";
 import { CARD_SHELL, PAGE_SECTION_TITLE } from "@/lib/ui-classes";
@@ -65,7 +67,7 @@ type Search = { tf?: string };
 /**
  * D1 - DESCRIBE: Live operations hub with timeframe filter, metric tiles, and dual Recharts widgets.
  * D2 - DECIDE: `?tf=` drives `getDashboardBundle`; show-up and revenue-today stay calendar-day accurate; growth hints use `growthVsBenchmark` deltas.
- * D3 - DESIGN: Order: timeframe → metrics → charts; bento sections use `CARD_SHELL` / `PAGE_SECTION_TITLE`; no embedded calendar preview.
+ * D3 - DESIGN: Order: timeframe → metrics → VIPs in-house → arrivals/departures → live floor plan (primary room grid) → charts; bento sections use `CARD_SHELL` / `PAGE_SECTION_TITLE`.
  */
 export default async function DashboardPage({
   searchParams,
@@ -76,12 +78,14 @@ export default async function DashboardPage({
   const tf = parseDashboardTimeframe(
     typeof params.tf === "string" ? params.tf : undefined,
   );
-  const [currency, bundle, roomRows, movements] = await Promise.all([
-    getStaffCurrency(),
-    getDashboardBundle(tf),
-    getRoomsForStaffTable(),
-    getTodayArrivalsAndDepartures(),
-  ]);
+  const [currency, bundle, roomRows, movements, vipsInHouse] =
+    await Promise.all([
+      getStaffCurrency(),
+      getDashboardBundle(tf),
+      getRoomsForStaffTable(),
+      getTodayArrivalsAndDepartures(),
+      getVipsCurrentlyInHouse(),
+    ]);
 
   const g = {
     avail: growthVsBenchmark(bundle.rooms.available, "avail"),
@@ -116,8 +120,6 @@ export default async function DashboardPage({
         </div>
         <RefreshPageButton />
       </div>
-
-      <DashboardFloorPlan rooms={roomRows} />
 
       <section className={`${CARD_SHELL} p-6 sm:p-8`}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -189,13 +191,53 @@ export default async function DashboardPage({
         </div>
       </div>
 
+      <section className={`${CARD_SHELL} p-6 sm:p-8`}>
+        <div className="flex items-center gap-2">
+          <MaterialIcon
+            name="star"
+            className="!text-xl text-[#D4AF37]"
+            aria-hidden
+          />
+          <h2 className={`${PAGE_SECTION_TITLE} mb-0`}>
+            VIPs Currently In-House
+          </h2>
+        </div>
+        {vipsInHouse.length === 0 ? (
+          <p className="mt-3 text-sm text-gray-500">
+            No VIP guests are checked in right now.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {vipsInHouse.map((v) => (
+              <li
+                key={v.bookingId}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/30 bg-amber-50/90 px-4 py-2.5 text-sm ring-1 ring-[#D4AF37]/20"
+              >
+                <Link
+                  href={withStaffCurrencyQuery(
+                    `/guests/${encodeURIComponent(v.guestId)}`,
+                    currency,
+                  )}
+                  className="font-semibold text-gray-900 hover:text-cyan-800 hover:underline"
+                >
+                  {v.guestName}
+                </Link>
+                <span className="font-mono text-xs tabular-nums text-gray-600">
+                  Room {v.roomNumber}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <DashboardArrivalDepartureCards
         arrivals={movements.arrivals}
         departures={movements.departures}
         currency={currency}
       />
 
-      <DashboardRoomStatus rooms={roomRows} currency={currency} />
+      <DashboardFloorPlan rooms={roomRows} />
 
       <DashboardWidgetCharts
         revenueByRoomType={bundle.revenueByRoomType}

@@ -11,13 +11,16 @@ const STORAGE_KEY = "grand-oryx-demo-banner-dismissed";
  * D3 - DESIGN: Cyan wash per spec; Poppins via root; Material Rounded dismiss control.
  */
 export function DemoModeBanner() {
-  const [visible, setVisible] = useState(false);
+  /** Show immediately on client; hide only if user previously dismissed. */
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     try {
-      setVisible(localStorage.getItem(STORAGE_KEY) !== "1");
+      if (localStorage.getItem(STORAGE_KEY) === "1") {
+        setVisible(false);
+      }
     } catch {
-      setVisible(true);
+      /* keep visible */
     }
   }, []);
 
@@ -38,8 +41,7 @@ export function DemoModeBanner() {
       className="flex w-full items-center justify-between border-b border-cyan-100 bg-cyan-50 px-4 py-2 text-sm text-cyan-800"
     >
       <p className="pr-4 leading-snug">
-        <span className="font-semibold">Demo Mode Active:</span> Pre-loaded with 180 rooms, 12 floors of
-        luxury data, and active guest bookings.
+        <span className="font-semibold">Demo Mode:</span> 180 Rooms, 12 Floors, 30+ Registered Guests.
       </p>
       <button
         type="button"

@@ -1,3 +1,4 @@
+import { daysBetween, stayNightsBooked } from "./date-staff";
 import { getSupabaseServer } from "./supabase-server";
 
 const TAX_RATE = 0.15;
@@ -99,17 +100,6 @@ function unwrapRoom(
   };
 }
 
-function nightsBetween(checkIn: string, checkOut: string): number {
-  try {
-    const a = new Date(`${checkIn}T12:00:00`);
-    const b = new Date(`${checkOut}T12:00:00`);
-    const d = Math.round((b.getTime() - a.getTime()) / 86400000);
-    return d > 0 ? d : 1;
-  } catch {
-    return 1;
-  }
-}
-
 function formatDisplayDate(isoDate: string): string {
   try {
     return new Date(`${isoDate}T12:00:00`).toLocaleDateString(undefined, {
@@ -134,7 +124,7 @@ export async function getInvoiceBillingDetailById(
   const { data: inv, error: invErr } = await supabase
     .from("invoices")
     .select(
-      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, bookings(guest_id, check_in_date, check_out_date, total_amount, promo_code, promo_discount_amount, promo_discount_percent, guests(full_name, email, phone, id_document), rooms(room_number, room_type, nightly_rate))",
+      "id, booking_id, subtotal, tax_amount, grand_total, payment_status, issued_at, early_checkout_penalty, checkout_effective_date, bookings(guest_id, check_in_date, check_out_date, total_amount, promo_code, promo_discount_amount, promo_discount_percent, guests(full_name, email, phone, id_document), rooms(room_number, room_type, nightly_rate))",
     )
     .eq("id", invoiceId)
     .maybeSingle();
@@ -202,8 +192,18 @@ export async function getInvoiceBillingDetailById(
 
   const checkIn = String(b.check_in_date);
   const checkOut = String(b.check_out_date);
-  const nights = nightsBetween(checkIn, checkOut);
+  const nights = stayNightsBooked(checkIn, checkOut);
   const roomCharges = Number(b.total_amount ?? 0);
+  const invExtra = inv as {
+    early_checkout_penalty?: unknown;
+    checkout_effective_date?: unknown;
+  };
+  const earlyCheckoutPenalty =
+    Math.round(Number(invExtra.early_checkout_penalty ?? 0) * 100) / 100;
+  const checkoutEffectiveDate =
+    invExtra.checkout_effective_date != null
+      ? String(invExtra.checkout_effective_date).slice(0, 10)
+      : null;
   const promoDiscount = Math.round(
     Number(b.promo_discount_amount ?? 0) * 100,
   ) / 100;
@@ -245,27 +245,60 @@ export async function getInvoiceBillingDetailById(
   const lineItems: InvoiceLineItem[] = [];
   let rowNum = 1;
 
-  const roomDesc = `${room?.room_type ? room.room_type.replace(/^\w/, (c) => c.toUpperCase()) : "Standard"} room — ${nights} night${nights === 1 ? "" : "s"}`;
-  lineItems.push({
-    rowNum: rowNum++,
-    description: roomDesc,
-    qty: nights,
-    unitPrice: unitNightly,
-    total: grossRoom,
-  });
+  const rtLabel = room?.room_type
+    ? room.room_type.replace(/^\w/, (c) => c.toUpperCase())
+    : "Standard";
 
-  if (promoDiscount > 0 && promoCode) {
-    const pctLabel =
-      promoPct != null && Number.isFinite(promoPct)
-        ? `${promoPct}%`
-        : "Promo";
+  if (
+    earlyCheckoutPenalty > 0 &&
+    checkoutEffectiveDate &&
+    checkoutEffectiveDate.length >= 8
+  ) {
+    const origNights = stayNightsBooked(checkIn, checkOut);
+    const actualNights = Math.max(1, daysBetween(checkIn, checkoutEffectiveDate));
+    const netNightly =
+      origNights > 0 && Number.isFinite(roomCharges)
+        ? Math.round((roomCharges / origNights) * 100) / 100
+        : roomCharges;
+    const roomNetActual =
+      Math.round(actualNights * netNightly * 100) / 100;
     lineItems.push({
       rowNum: rowNum++,
-      description: `Promotional discount (${pctLabel} ${promoCode})`,
-      qty: 1,
-      unitPrice: -promoDiscount,
-      total: -promoDiscount,
+      description: `${rtLabel} room — ${actualNights} night${actualNights === 1 ? "" : "s"} of ${origNights} scheduled (early checkout)`,
+      qty: actualNights,
+      unitPrice: netNightly,
+      total: roomNetActual,
     });
+    lineItems.push({
+      rowNum: rowNum++,
+      description: "Early Checkout Penalty (50% of remaining nights)",
+      qty: 1,
+      unitPrice: earlyCheckoutPenalty,
+      total: earlyCheckoutPenalty,
+    });
+  } else {
+    const roomDesc = `${rtLabel} room — ${nights} night${nights === 1 ? "" : "s"}`;
+    lineItems.push({
+      rowNum: rowNum++,
+      description: roomDesc,
+      qty: nights,
+      unitPrice: unitNightly,
+      total: grossRoom,
+    });
+
+    if (promoDiscount > 0 && promoCode) {
+      const pctLabel =
+        promoPct != null && Number.isFinite(promoPct)
+          ? `${promoPct}%`
+          : "Promo";
+      lineItems.push({
+        rowNum: rowNum++,
+        description: `Promotional discount (${pctLabel} ${promoCode})`,
+        qty: 1,
+        unitPrice: -promoDiscount,
+        total: -promoDiscount,
+      });
+    }
   }
 
   for (const s of services) {
@@ -286,10 +319,17 @@ export async function getInvoiceBillingDetailById(
   const taxAmount = Number(inv.tax_amount);
   const grandTotal = Number(inv.grand_total);
 
+  const paid =
+    inv.payment_status &&
+    String(inv.payment_status).toLowerCase() === "paid";
   const notes =
-    inv.payment_status && String(inv.payment_status).toLowerCase() === "paid"
-      ? "Thank you for your stay. Payment received in full."
-      : "Payment pending. Please settle at front desk or via approved corporate account.";
+    earlyCheckoutPenalty > 0
+      ? paid
+        ? "Early checkout: a 50% penalty on remaining nights was applied per Grand Oryx policy. Thank you — payment received in full."
+        : "Early checkout: a 50% penalty on remaining nights was applied per Grand Oryx policy. Payment pending at front desk."
+      : paid
+        ? "Thank you for your stay. Payment received in full."
+        : "Payment pending. Please settle at front desk or via approved corporate account.";
 
   return {
     invoiceId: String(inv.id),

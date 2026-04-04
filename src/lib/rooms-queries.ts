@@ -18,8 +18,12 @@ export type RoomRecord = {
 export type RoomStaffRow = RoomRecord & {
   occupantGuestId: string | null;
   occupantName: string | null;
+  /** True when the in-house guest has VIP flag set. */
+  occupantIsVip: boolean;
   /** Active `checked_in` booking id for check-out from dashboard/rooms. */
   occupantBookingId: string | null;
+  /** Scheduled departure date for the in-house stay (early-checkout confirmation). */
+  occupantScheduledCheckOut: string | null;
   /** `confirmed` booking id when check-in is due today (room still available until check-in). */
   pendingCheckInBookingId: string | null;
   /** `checked_out` count for the current occupant; for “Returning guest” when more than one. */
@@ -91,7 +95,7 @@ export async function getRoomsForStaffTable(): Promise<RoomStaffRow[]> {
     supabase.from("rooms").select("*").order("room_number", { ascending: true }),
     supabase
       .from("bookings")
-      .select("id, room_id, guest_id, guests(id, full_name)")
+      .select("id, room_id, guest_id, check_out_date, guests(id, full_name, is_vip)")
       .eq("status", "checked_in"),
     supabase.from("bookings").select("guest_id").eq("status", "checked_out"),
     supabase
@@ -131,27 +135,40 @@ export async function getRoomsForStaffTable(): Promise<RoomStaffRow[]> {
 
   const byRoom = new Map<
     string,
-    { guestId: string; name: string; bookingId: string }
+    {
+      guestId: string;
+      name: string;
+      isVip: boolean;
+      bookingId: string;
+      checkOutDate: string;
+    }
   >();
   for (const row of occRes.data ?? []) {
     const gid = String(row.guest_id ?? "");
     let name = "";
     let guestId = gid;
+    let isVip = false;
     const g = row.guests as
-      | { id?: string; full_name?: string }
-      | { id?: string; full_name?: string }[]
+      | { id?: string; full_name?: string; is_vip?: boolean }
+      | { id?: string; full_name?: string; is_vip?: boolean }[]
       | null;
     if (g) {
       const g0 = Array.isArray(g) ? g[0] : g;
       if (g0 && typeof g0 === "object") {
         if ("full_name" in g0) name = String(g0.full_name ?? "");
         if ("id" in g0 && g0.id) guestId = String(g0.id);
+        if ("is_vip" in g0) isVip = Boolean(g0.is_vip);
       }
     }
+    const checkOutDate = String(
+      (row as { check_out_date?: string }).check_out_date ?? "",
+    );
     byRoom.set(String(row.room_id), {
       guestId,
       name: name || "Guest",
+      isVip,
       bookingId: String(row.id),
+      checkOutDate,
     });
   }
 
@@ -164,7 +181,9 @@ export async function getRoomsForStaffTable(): Promise<RoomStaffRow[]> {
       ...(r as RoomRecord),
       occupantGuestId: o?.guestId ?? null,
       occupantName: o?.name ?? null,
+      occupantIsVip: o?.isVip ?? false,
       occupantBookingId: o?.bookingId ?? null,
+      occupantScheduledCheckOut: o?.checkOutDate ?? null,
       pendingCheckInBookingId: pendingCheckInByRoom.get(String(r.id)) ?? null,
       occupantCompletedStaysCount: occCount,
     };

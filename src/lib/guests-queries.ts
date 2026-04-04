@@ -7,6 +7,8 @@ export type GuestRecord = {
   phone: string | null;
   id_document: string | null;
   national_id: string | null;
+  /** Staff-set VIP; defaults false when column absent in older DBs. */
+  is_vip: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -34,7 +36,10 @@ export async function getGuests(): Promise<GuestRecord[]> {
     console.error("getGuests: query failed", error);
     throw new Error("Could not load guests.");
   }
-  return (data ?? []) as GuestRecord[];
+  return (data ?? []).map((row) => {
+    const g = row as GuestRecord & { is_vip?: boolean };
+    return { ...g, is_vip: Boolean(g.is_vip) } as GuestRecord;
+  });
 }
 
 /**
@@ -86,11 +91,15 @@ export async function getGuestsForStaffTable(): Promise<GuestStaffRow[]> {
     if (num) roomByGuest.set(String(row.guest_id), num);
   }
 
-  return (guestsRes.data ?? []).map((g) => ({
-    ...(g as GuestRecord),
-    currentRoomNumber: roomByGuest.get(String(g.id)) ?? null,
-    completedStaysCount: completedByGuest.get(String(g.id)) ?? 0,
-  }));
+  return (guestsRes.data ?? []).map((g) => {
+    const raw = g as GuestRecord & { is_vip?: boolean };
+    return {
+      ...raw,
+      is_vip: Boolean(raw.is_vip),
+      currentRoomNumber: roomByGuest.get(String(g.id)) ?? null,
+      completedStaysCount: completedByGuest.get(String(g.id)) ?? 0,
+    };
+  });
 }
 
 /**
@@ -110,5 +119,7 @@ export async function getGuestById(id: string): Promise<GuestRecord | null> {
     console.error("getGuestById: query failed", error);
     throw new Error("Could not load guest.");
   }
-  return data as GuestRecord | null;
+  if (!data) return null;
+  const g = data as GuestRecord & { is_vip?: boolean };
+  return { ...g, is_vip: Boolean(g.is_vip) } as GuestRecord;
 }

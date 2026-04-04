@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireSession } from "./auth";
 import { findOverlappingBookingId } from "./bookings-actions";
-import { staffTodayYmd } from "./date-staff";
+import { daysBetween, staffTodayYmd, stayNightsBooked } from "./date-staff";
 import { fetchValidPromoRow } from "./promo-actions";
 import { sumResolvedServiceChargesForBooking } from "./services-actions";
 import { getSupabaseServer } from "./supabase-server";
@@ -227,6 +227,7 @@ export async function checkOutAndCreateInvoice(input: {
       subtotal: number;
       taxAmount: number;
       grandTotal: number;
+      earlyCheckoutPenalty?: number;
     }
   | { ok: false; message: string }
 > {
@@ -240,7 +241,7 @@ export async function checkOutAndCreateInvoice(input: {
     const db = getSupabaseServer();
     const { data: booking, error: bookingError } = await db
       .from("bookings")
-      .select("id, room_id, status, total_amount")
+      .select("id, room_id, status, total_amount, check_in_date, check_out_date")
       .eq("id", input.bookingId)
       .maybeSingle();
 
@@ -305,6 +306,7 @@ export async function checkOutAndCreateInvoice(input: {
         subtotal: Number(existingInvoice.subtotal),
         taxAmount: Number(existingInvoice.tax_amount),
         grandTotal: Number(existingInvoice.grand_total),
+        earlyCheckoutPenalty: undefined,
       };
     }
 
@@ -317,22 +319,62 @@ export async function checkOutAndCreateInvoice(input: {
       return { ok: false, message: "Invalid booking total for invoicing." };
     }
 
+    const checkIn = String(booking.check_in_date ?? "");
+    const checkOut = String(booking.check_out_date ?? "");
+    if (!checkIn || !checkOut) {
+      return { ok: false, message: "Booking is missing stay dates; cannot invoice." };
+    }
+
+    const today = staffTodayYmd();
+    if (today < checkIn) {
+      return { ok: false, message: "Cannot check out before the scheduled check-in date." };
+    }
+
+    const origNights = stayNightsBooked(checkIn, checkOut);
+    const nightlyRate = origNights > 0 ? roomSubtotal / origNights : roomSubtotal;
+
+    let penaltyAmount = 0;
+    let roomChargeForInvoice = roomSubtotal;
+    let checkoutEffectiveDate: string | null = null;
+
+    const isEarlyCheckout = today < checkOut;
+    if (isEarlyCheckout) {
+      const remainingNights = daysBetween(today, checkOut);
+      const actualStayNights = Math.max(1, daysBetween(checkIn, today));
+      penaltyAmount =
+        Math.round(remainingNights * nightlyRate * 0.5 * 100) / 100;
+      roomChargeForInvoice =
+        Math.round(actualStayNights * nightlyRate * 100) / 100;
+      checkoutEffectiveDate = today;
+    }
+
     const serviceCharges = await sumResolvedServiceChargesForBooking(booking.id);
     const subtotal =
-      Math.round((roomSubtotal + serviceCharges) * 100) / 100;
+      Math.round((roomChargeForInvoice + penaltyAmount + serviceCharges) * 100) /
+      100;
 
     const taxAmount = Math.round(subtotal * INVOICE_TAX_RATE * 100) / 100;
     const grandTotal = Math.round((subtotal + taxAmount) * 100) / 100;
 
+    const baseInsert = {
+      booking_id: booking.id,
+      subtotal,
+      tax_amount: taxAmount,
+      grand_total: grandTotal,
+      payment_status: "Pending",
+    };
+    const withPenalty =
+      penaltyAmount > 0 && checkoutEffectiveDate
+        ? {
+            ...baseInsert,
+            early_checkout_penalty: penaltyAmount,
+            checkout_effective_date: checkoutEffectiveDate,
+          }
+        : baseInsert;
+
     const { data: invoice, error: invoiceError } = await db
       .from("invoices")
-      .insert({
-        booking_id: booking.id,
-        subtotal,
-        tax_amount: taxAmount,
-        grand_total: grandTotal,
-        payment_status: "Pending",
-      })
+      .insert(withPenalty)
       .select("id")
       .single();
 
@@ -368,6 +410,7 @@ export async function checkOutAndCreateInvoice(input: {
       subtotal,
       taxAmount,
       grandTotal,
+      ...(penaltyAmount > 0 ? { earlyCheckoutPenalty: penaltyAmount } : {}),
     };
   } catch (e) {
     console.error("checkOutAndCreateInvoice: unexpected error", e);

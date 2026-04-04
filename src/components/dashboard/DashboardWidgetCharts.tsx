@@ -104,7 +104,7 @@ export function DashboardWidgetCharts({
                           style: "currency",
                           currency: "USD",
                         }).format(n)
-                      : formatMoney(n, "local"),
+                      : formatMoney(n, currency),
                     "Revenue",
                   ];
                 }}

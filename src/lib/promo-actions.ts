@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireSession } from "./auth";
+import { requireAdmin } from "./auth";
 import { staffTodayYmd } from "./date-staff";
 import { getSupabaseServer } from "./supabase-server";
 
@@ -12,13 +12,6 @@ export type PromoCodeRow = {
   expiry_date: string;
   is_active: boolean;
 };
-
-async function requireAdmin() {
-  const session = await requireSession();
-  if (session.role !== "admin") {
-    throw new Error("Unauthorized");
-  }
-}
 
 /**
  * D1 - DESCRIBE: Admin settings table data for Task 13 promo management UI.

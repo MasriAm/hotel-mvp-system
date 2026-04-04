@@ -67,7 +67,12 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/billing") ||
     pathname.startsWith("/calendar") ||
     pathname.startsWith("/services");
-  const isAdmin = pathname.startsWith("/admin");
+  /** Billing, finance, services catalog, and settings — JWT `role === "admin"` only. */
+  const isAdminOnlyRoute =
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/billing") ||
+    pathname.startsWith("/invoices") ||
+    pathname.startsWith("/services");
 
   if (pathname.startsWith("/login")) {
     if (token) {
@@ -84,7 +89,7 @@ export async function middleware(request: NextRequest) {
     return withCurrencyCookie(request, NextResponse.next());
   }
 
-  if (!isProtected && !isAdmin) {
+  if (!isProtected && !isAdminOnlyRoute) {
     return withCurrencyCookie(request, NextResponse.next());
   }
 
@@ -98,15 +103,18 @@ export async function middleware(request: NextRequest) {
   try {
     const session = await verifySessionToken(token);
     /**
-     * D1 - DESCRIBE: `/admin/*` is restricted to JWT `role === "admin"` (staff and desk_staff are redirected).
-     * D2 - DECIDE: UI hides the Admin nav link for non-admins; this blocks direct URL access.
-     * D3 - DESIGN: Same check for every `/admin` path segment.
+     * D1 - DESCRIBE: `/admin` (incl. promo codes), `/billing`, `/invoices`, and `/services` require JWT `role === "admin"`.
+     * D2 - DECIDE: `desk_staff` and `staff` are blocked here (same as hidden nav links); no direct-URL bypass.
+     * D3 - DESIGN: Redirect preserves `?curr=` when present.
      */
-    if (isAdmin && session.role !== "admin") {
-      return withCurrencyCookie(
-        request,
-        NextResponse.redirect(new URL("/dashboard", request.url)),
-      );
+    if (isAdminOnlyRoute && session.role !== "admin") {
+      const url = new URL("/dashboard", request.url);
+      const curr = request.nextUrl.searchParams.get("curr");
+      if (curr === "usd" || curr === "local") {
+        url.searchParams.set("curr", curr);
+      }
+      url.searchParams.set("notice", "forbidden");
+      return withCurrencyCookie(request, NextResponse.redirect(url));
     }
     return withCurrencyCookie(request, NextResponse.next());
   } catch (e) {

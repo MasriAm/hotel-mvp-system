@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { DemoModeBanner } from "@/components/dashboard/DemoModeBanner";
 import { StaffNav } from "@/components/StaffNav";
 import { StaffHeaderBar } from "@/components/staff/StaffHeaderBar";
+import { StaffRouteNotice } from "@/components/staff/StaffRouteNotice";
 import { StaffOperationsSync } from "@/components/staff/StaffOperationsSync";
 import { getStaffCurrency } from "@/lib/currency-server";
 
@@ -27,7 +29,10 @@ export default async function StaffLayout({
           <StaffHeaderBar initialCurrency={currency} />
         </header>
         <DemoModeBanner />
-        <main className="min-h-screen flex-1 overflow-x-auto px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+        <Suspense fallback={null}>
+          <StaffRouteNotice />
+        </Suspense>
+        <main lang="en" className="min-h-screen flex-1 overflow-x-auto px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>

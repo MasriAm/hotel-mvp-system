@@ -113,7 +113,9 @@ export function BookPageClient() {
         return;
       }
       setPromoPct(r.discountPercent);
-      toast.success(r.message);
+      toast.success("Promo Code Applied", {
+        description: r.message || `${r.discountPercent}% off your stay.`,
+      });
     });
   }
 

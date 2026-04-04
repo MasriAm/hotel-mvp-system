@@ -285,3 +285,45 @@ export async function deleteGuestAction(formData: FormData): Promise<void> {
   revalidatePath("/guests");
   redirect("/guests?deleted=1");
 }
+
+/**
+ * D1 - DESCRIBE: Toggles the `is_vip` flag for front-desk VIP handling (badges, arrivals priority).
+ * D2 - DECIDE: Immediate server update so all staff surfaces refresh consistently after `router.refresh()`.
+ * D3 - DESIGN: Revalidates guest registry, profile, dashboard, bookings, and rooms.
+ */
+export async function toggleGuestVipAction(
+  guestId: string,
+  isVip: boolean,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, message: "Not signed in." };
+  }
+
+  const id = String(guestId ?? "").trim();
+  if (!id) {
+    return { ok: false, message: "Missing guest id." };
+  }
+
+  const supabase = getSupabaseServer();
+  const { error } = await supabase
+    .from("guests")
+    .update({
+      is_vip: isVip,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  if (error) {
+    console.error("toggleGuestVipAction: update failed", error);
+    return { ok: false, message: "Could not update VIP status." };
+  }
+
+  revalidatePath("/guests");
+  revalidatePath(`/guests/${id}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/bookings");
+  revalidatePath("/rooms");
+  return { ok: true };
+}

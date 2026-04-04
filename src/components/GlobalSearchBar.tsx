@@ -185,7 +185,7 @@ export function GlobalSearchBar({
                           className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-cyan-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
                         >
-                          <span className="font-medium text-gray-900">
+                          <span className="text-english-name font-medium text-gray-900">
                             <HighlightMatch text={g.full_name} query={query} />
                           </span>
                           <span className="mt-0.5 block text-xs text-gray-500">
@@ -240,7 +240,7 @@ export function GlobalSearchBar({
                           className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-cyan-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
                         >
-                          <span className="font-medium text-gray-900">
+                          <span className="text-english-name font-medium text-gray-900">
                             <HighlightMatch text={b.guest_name} query={query} /> · Room{" "}
                             <HighlightMatch text={b.room_number} query={query} />
                           </span>

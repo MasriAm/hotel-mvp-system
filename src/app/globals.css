@@ -11,6 +11,15 @@
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 }
 
+@layer utilities {
+  /** Latin / English guest names: stable LTR shaping without odd bidi wraps in tables & search. */
+  .text-english-name {
+    unicode-bidi: plaintext;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+}
+
 @layer base {
   body {
     background-color: var(--background);

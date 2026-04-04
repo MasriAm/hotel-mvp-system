@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import {
   createRoomAction,
@@ -383,6 +384,7 @@ export function RoomsTable({
                     >
                       {r.occupantName}
                     </Link>
+                    {r.occupantIsVip ? <VipGoldBadge /> : null}
                     {r.occupantCompletedStaysCount != null &&
                     r.occupantCompletedStaysCount > 1 ? (
                       <span

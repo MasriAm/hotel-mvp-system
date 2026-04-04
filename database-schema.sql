@@ -166,3 +166,10 @@ CREATE TABLE IF NOT EXISTS public.promo_codes (
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS promo_code text;
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS promo_discount_amount numeric;
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS promo_discount_percent integer;
+
+-- Task 14: early checkout penalty on invoice (50% of remaining nights)
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS early_checkout_penalty numeric;
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS checkout_effective_date date;
+
+-- Task 15: VIP guest flag (staff-controlled)
+ALTER TABLE public.guests ADD COLUMN IF NOT EXISTS is_vip boolean NOT NULL DEFAULT false;

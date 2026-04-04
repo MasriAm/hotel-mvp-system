@@ -15,6 +15,8 @@ export type BookingFormGuestOption = {
   id: string;
   full_name: string;
   email: string;
+  /** When true, show VIP priority alert after selection. */
+  is_vip?: boolean;
 };
 
 export type BookingFormRoomOption = {
@@ -57,6 +59,12 @@ export function BookingForm({
       )
       .slice(0, 40);
   }, [guestQuery, guests]);
+
+  const selectedGuestIsVip = useMemo(() => {
+    if (!guestId) return false;
+    const g = guests.find((x) => x.id === guestId);
+    return Boolean(g?.is_vip);
+  }, [guestId, guests]);
 
   function selectGuest(g: BookingFormGuestOption) {
     setGuestId(g.id);
@@ -189,12 +197,21 @@ export function BookingForm({
                     <li key={g.id}>
                       <button
                         type="button"
-                        className="flex w-full px-3 py-2 text-left text-gray-800 hover:bg-cyan-50"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-gray-800 hover:bg-cyan-50"
                         onMouseDown={(ev) => ev.preventDefault()}
                         onClick={() => selectGuest(g)}
                       >
                         <span className="font-medium">{g.full_name}</span>
-                        <span className="ml-2 text-gray-500">({g.email})</span>
+                        {g.is_vip ? (
+                          <MaterialIcon
+                            name="star"
+                            className="!text-lg text-[#D4AF37]"
+                            aria-label="VIP"
+                          />
+                        ) : null}
+                        <span className="ml-auto text-gray-500">
+                          ({g.email})
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -214,6 +231,14 @@ export function BookingForm({
             <p className="mt-1 text-xs text-emerald-700">
               Selected: {guestLabel}
             </p>
+          ) : null}
+          {selectedGuestIsVip ? (
+            <div
+              className="mt-3 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950 shadow-sm ring-1 ring-amber-900/10"
+              role="alert"
+            >
+              ⚠️ VIP GUEST: High Priority - Ensure Premium Service.
+            </div>
           ) : null}
         </div>
 

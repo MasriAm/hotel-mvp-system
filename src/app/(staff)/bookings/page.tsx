@@ -98,6 +98,7 @@ export default async function BookingsPage({
     id: g.id,
     full_name: g.full_name,
     email: g.email,
+    is_vip: g.is_vip,
   }));
   const availableRooms = roomRows
     .filter((r) => r.status === "available")
@@ -172,7 +173,10 @@ export default async function BookingsPage({
                   Total
                 </th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Booking
+                  Booking ID
+                </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Detail
                 </th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Actions
@@ -182,7 +186,7 @@ export default async function BookingsPage({
             <tbody>
               {bookings.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-0">
+                  <td colSpan={8} className="p-0">
                     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
                       <div className="rounded-2xl bg-gray-50 p-4 text-gray-300 ring-1 ring-gray-900/5">
                         <svg
@@ -223,7 +227,7 @@ export default async function BookingsPage({
                     >
                       <td className="px-4 py-3">
                         <Link
-                          className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
+                          className="text-english-name font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
                           href={withStaffCurrencyQuery(
                             `/guests/${b.guest_id}`,
                             currency,
@@ -248,6 +252,9 @@ export default async function BookingsPage({
                           ? formatMoney(Number(b.total_amount), currency)
                           : "—"}
                       </td>
+                      <td className="max-w-[11rem] px-4 py-3 font-mono text-[11px] leading-snug text-gray-600">
+                        <span className="break-all">{b.id}</span>
+                      </td>
                       <td className="px-4 py-3">
                         <Link
                           className="text-sm font-medium text-gray-700 underline-offset-2 hover:text-cyan-800 hover:underline"
@@ -266,12 +273,16 @@ export default async function BookingsPage({
                             <BookingCheckInOutButtons
                               bookingId={b.id}
                               mode="check-in"
+                              currency={currency}
                             />
                           ) : null}
                           {canCheckOut ? (
                             <BookingCheckInOutButtons
                               bookingId={b.id}
                               mode="check-out"
+                              scheduledCheckOutDate={b.check_out_date}
+                              staffTodayYmd={todayYmd}
+                              currency={currency}
                             />
                           ) : null}
                           {!canCheckIn && !canCheckOut ? (

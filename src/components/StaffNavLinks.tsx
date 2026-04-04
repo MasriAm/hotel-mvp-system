@@ -7,9 +7,9 @@ import type { StaffCurrency } from "@/lib/currency-utils";
 import { withStaffCurrencyQuery } from "@/lib/currency-utils";
 
 /**
- * D1 - DESCRIBE: Renders primary app routes with `usePathname`-driven active styling; Admin link only when `isAdmin` (JWT `role === "admin"`).
- * D2 - DECIDE: `withStaffCurrencyQuery` appends `?curr=usd` or `?curr=local`; `collapsed` uses `title` for icon-only tooltips on `lg`.
- * D3 - DESIGN: `rounded-xl` rows with Material Icons Round; active = cyan wash + left border; Billing after Invoices.
+ * D1 - DESCRIBE: Primary app routes with `usePathname`-driven active styling; admin-only links gated by `isAdmin`.
+ * D2 - DECIDE: `desk_staff` / `staff` see Dashboard, Rooms, Guests, Bookings, Calendar only. Admins also get Services, Invoices, Billing, Management (promo codes live under Management `/admin/settings`).
+ * D3 - DESIGN: `withStaffCurrencyQuery` appends `?curr=`; `rounded-xl` rows; active = cyan wash + left border.
  */
 export function StaffNavLinks({
   isAdmin,
@@ -56,7 +56,6 @@ export function StaffNavLinks({
       title={collapsed ? label : undefined}
     >
       <MaterialIcon
-        key={`${pathname}-${href}-${icon}`}
         name={icon}
         className={`!text-xl shrink-0 ${active(href) ? "text-cyan-600" : "text-gray-400"}`}
       />
@@ -67,12 +66,18 @@ export function StaffNavLinks({
   return (
     <nav className="flex flex-col gap-1" aria-label="Main">
       <NavItem href="/dashboard" label="Dashboard" icon="dashboard" />
-      <NavItem href="/services" label="Services" icon="room_service" emphasize />
+      {isAdmin ? (
+        <NavItem href="/services" label="Services" icon="room_service" emphasize />
+      ) : null}
       <NavItem href="/rooms" label="Rooms" icon="bed" />
       <NavItem href="/guests" label="Guests" icon="people" />
       <NavItem href="/bookings" label="Bookings" icon="event" />
-      <NavItem href="/invoices" label="Invoices" icon="receipt_long" />
-      <NavItem href="/billing" label="Billing" icon="payments" />
+      {isAdmin ? (
+        <>
+          <NavItem href="/invoices" label="Invoices" icon="receipt_long" />
+          <NavItem href="/billing" label="Billing" icon="payments" />
+        </>
+      ) : null}
       <NavItem href="/calendar" label="Calendar" icon="calendar_month" />
       {isAdmin ? (
         <NavItem href="/admin/settings" label="Management" icon="settings" />

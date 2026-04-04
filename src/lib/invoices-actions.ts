@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireSession } from "./auth";
+import { requireAdmin } from "./auth";
 import { localToUsd } from "./currency-utils";
 import { getSupabaseServer } from "./supabase-server";
 import { buildInvoicePdfHtml } from "./invoice-pdf-html";
@@ -33,7 +33,7 @@ export async function generateInvoicePdfAction(
   | { ok: false; message: string }
 > {
   try {
-    await requireSession();
+    await requireAdmin();
   } catch {
     return { ok: false, message: "Unauthorized." };
   }
@@ -85,7 +85,7 @@ export async function generateInvoicePdfAction(
 /**
  * D1 - DESCRIBE: Serializes all pending or paid invoices with stay, room, folio, tax, and payment columns for finance systems.
  * D2 - DECIDE: Server-side aggregation matches Supabase truth; staff cannot tamper with row data before export.
- * D3 - DESIGN: UTF-8 CSV via `rowsToCsvString`; filename uses `billing_data_[ISO date].csv`; gated by `requireSession`.
+ * D3 - DESIGN: UTF-8 CSV via `rowsToCsvString`; filename uses `billing_data_[ISO date].csv`; gated by `requireAdmin`.
  */
 const PAYMENT_STATUS_LABELS = new Map<string, string>([
   ["pending", "Pending"],
@@ -97,14 +97,14 @@ const PAYMENT_STATUS_LABELS = new Map<string, string>([
 /**
  * D1 - DESCRIBE: Updates `invoices.payment_status` from the staff ledger without opening the receipt.
  * D2 - DECIDE: Normalized lowercase input maps to Title Case values stored in Supabase for CSV and pill styling.
- * D3 - DESIGN: `requireSession`; `revalidatePath('/invoices')`; rejects unknown statuses.
+ * D3 - DESIGN: `requireAdmin`; `revalidatePath('/invoices')`; rejects unknown statuses.
  */
 export async function updateInvoiceStatusAction(
   invoiceId: string,
   statusRaw: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
-    await requireSession();
+    await requireAdmin();
   } catch {
     return { ok: false, message: "Unauthorized." };
   }
@@ -133,6 +133,9 @@ export async function updateInvoiceStatusAction(
 
   revalidatePath("/invoices");
   revalidatePath("/dashboard");
+  revalidatePath("/billing");
+  revalidatePath(`/billing/invoice/${id}`);
+  revalidatePath(`/invoices/${id}`);
   return { ok: true };
 }
 
@@ -141,7 +144,7 @@ export async function exportBillingDataCsvAction(): Promise<
   | { ok: false; message: string }
 > {
   try {
-    await requireSession();
+    await requireAdmin();
   } catch {
     return { ok: false, message: "Unauthorized." };
   }

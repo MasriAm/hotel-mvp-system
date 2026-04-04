@@ -81,12 +81,16 @@ export default async function BookingDetailPage({
               <BookingCheckInOutButtons
                 bookingId={booking.id}
                 mode="check-in"
+                currency={currency}
               />
             ) : null}
             {canCheckOut ? (
               <BookingCheckInOutButtons
                 bookingId={booking.id}
                 mode="check-out"
+                scheduledCheckOutDate={booking.check_out_date}
+                staffTodayYmd={today}
+                currency={currency}
               />
             ) : null}
           </div>

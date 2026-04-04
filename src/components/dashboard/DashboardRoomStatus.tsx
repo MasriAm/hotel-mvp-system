@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { BookingCheckInOutButtons } from "@/components/bookings/BookingCheckInOutButtons";
+import { VipGoldBadge } from "@/components/guests/VipGoldBadge";
 import { MaterialIcon } from "@/components/MaterialIcon";
+import { guestShortName } from "@/lib/guest-display-name";
 import type { RoomStaffRow } from "@/lib/rooms-queries";
 import {
   withStaffCurrencyQuery,
   type StaffCurrency,
 } from "@/lib/currency-utils";
+import { staffTodayYmd } from "@/lib/date-staff";
 import { CARD_SHELL, PAGE_SECTION_TITLE } from "@/lib/ui-classes";
 
 /**
@@ -67,6 +70,7 @@ export function DashboardRoomStatus({
   rooms: RoomStaffRow[];
   currency: StaffCurrency;
 }) {
+  const today = staffTodayYmd();
   const sorted = [...rooms].sort((a, b) =>
     a.room_number.localeCompare(b.room_number, undefined, { numeric: true }),
   );
@@ -80,7 +84,7 @@ export function DashboardRoomStatus({
       {sorted.length === 0 ? (
         <p className="text-sm text-gray-500">No rooms in the system yet.</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid max-h-[min(70vh,720px)] gap-3 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2 lg:grid-cols-3">
           {sorted.map((r) => {
             const v = statusVisual(r.status);
             return (
@@ -103,38 +107,43 @@ export function DashboardRoomStatus({
                       {v.label}
                     </span>
                   </div>
-                  <p className="truncate text-xs text-gray-600">
-                    {r.status === "occupied" &&
-                    r.occupantGuestId &&
-                    r.occupantName ? (
-                      <>
-                        <span className="text-gray-400">Guest </span>
+                  {r.status === "occupied" &&
+                  r.occupantGuestId &&
+                  r.occupantName ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-english-name text-sm font-semibold leading-snug text-gray-900">
                         <Link
                           href={withStaffCurrencyQuery(
                             `/guests/${encodeURIComponent(r.occupantGuestId)}`,
                             currency,
                           )}
-                          className="font-medium text-cyan-700 hover:underline"
+                          title={r.occupantName}
+                          className="text-cyan-800 hover:text-cyan-950 hover:underline"
                           scroll={false}
                         >
-                          {r.occupantName}
+                          {guestShortName(r.occupantName)}
                         </Link>
-                      </>
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </p>
+                      </p>
+                      {r.occupantIsVip ? <VipGoldBadge /> : null}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-gray-400">—</p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {r.pendingCheckInBookingId ? (
                       <BookingCheckInOutButtons
                         bookingId={r.pendingCheckInBookingId}
                         mode="check-in"
+                        currency={currency}
                       />
                     ) : null}
                     {r.status === "occupied" && r.occupantBookingId ? (
                       <BookingCheckInOutButtons
                         bookingId={r.occupantBookingId}
                         mode="check-out"
+                        scheduledCheckOutDate={r.occupantScheduledCheckOut}
+                        staffTodayYmd={today}
+                        currency={currency}
                       />
                     ) : null}
                   </div>

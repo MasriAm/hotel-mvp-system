@@ -1,4 +1,5 @@
 import { MaterialIcon } from "@/components/MaterialIcon";
+import { guestShortName } from "@/lib/guest-display-name";
 import type { RoomStaffRow } from "@/lib/rooms-queries";
 import { CARD_SHELL, PAGE_SECTION_TITLE } from "@/lib/ui-classes";
 
@@ -14,8 +15,8 @@ function statusVisual(status: string): {
       icon: "check_circle",
       label: "Available",
       glass:
-        "border-emerald-300/40 bg-emerald-500/[0.12] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5)] ring-emerald-500/15",
-      iconColor: "text-emerald-600",
+        "border-emerald-500 bg-emerald-400/35 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.55)] ring-emerald-600/25",
+      iconColor: "text-emerald-800",
     };
   }
   if (s === "occupied") {
@@ -23,8 +24,8 @@ function statusVisual(status: string): {
       icon: "person",
       label: "Occupied",
       glass:
-        "border-blue-300/40 bg-blue-500/[0.14] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5)] ring-blue-500/15",
-      iconColor: "text-blue-600",
+        "border-blue-600 bg-blue-500/35 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5)] ring-blue-700/25",
+      iconColor: "text-blue-900",
     };
   }
   if (s === "cleaning") {
@@ -32,8 +33,8 @@ function statusVisual(status: string): {
       icon: "cleaning_services",
       label: "Cleaning",
       glass:
-        "border-cyan-300/45 bg-cyan-500/[0.14] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5)] ring-cyan-500/15",
-      iconColor: "text-cyan-600",
+        "border-sky-500 bg-sky-400/40 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5)] ring-sky-600/30",
+      iconColor: "text-sky-800",
     };
   }
   if (s === "maintenance") {
@@ -41,8 +42,8 @@ function statusVisual(status: string): {
       icon: "build",
       label: "Maintenance",
       glass:
-        "border-amber-300/45 bg-amber-500/[0.14] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5)] ring-amber-500/15",
-      iconColor: "text-amber-600",
+        "border-amber-500 bg-amber-400/40 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5)] ring-amber-600/30",
+      iconColor: "text-amber-900",
     };
   }
   return {
@@ -55,10 +56,10 @@ function statusVisual(status: string): {
 }
 
 const LEGEND = [
-  { key: "available", label: "Available", icon: "check_circle" as const, swatch: "bg-emerald-400" },
-  { key: "occupied", label: "Occupied", icon: "person" as const, swatch: "bg-blue-500" },
-  { key: "maintenance", label: "Maintenance", icon: "build" as const, swatch: "bg-amber-400" },
-  { key: "cleaning", label: "Cleaning", icon: "cleaning_services" as const, swatch: "bg-cyan-500" },
+  { key: "available", label: "Available", icon: "check_circle" as const, swatch: "bg-emerald-500" },
+  { key: "occupied", label: "Occupied", icon: "person" as const, swatch: "bg-blue-600" },
+  { key: "maintenance", label: "Maintenance", icon: "build" as const, swatch: "bg-amber-500" },
+  { key: "cleaning", label: "Cleaning", icon: "cleaning_services" as const, swatch: "bg-sky-500" },
 ];
 
 /**
@@ -73,7 +74,7 @@ export function DashboardFloorPlan({ rooms }: { rooms: RoomStaffRow[] }) {
 
   return (
     <section className={`${CARD_SHELL} overflow-hidden p-0`}>
-      <details open className="group">
+      <details open className="group/details">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-gray-100/80 bg-gradient-to-r from-white/90 to-cyan-50/30 px-5 py-4 backdrop-blur-sm [&::-webkit-details-marker]:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-cyan-100 bg-white/80 shadow-sm">
@@ -82,13 +83,13 @@ export function DashboardFloorPlan({ rooms }: { rooms: RoomStaffRow[] }) {
             <div className="min-w-0">
               <h2 className={`${PAGE_SECTION_TITLE} mb-0`}>Live Floor Plan View</h2>
               <p className="mt-0.5 text-xs text-gray-500 sm:text-sm">
-                At-a-glance inventory — hover (or long-press) a room for type and guest.
+                At-a-glance inventory — hover a room for type and guest.
               </p>
             </div>
           </div>
           <MaterialIcon
             name="expand_more"
-            className="!text-2xl shrink-0 text-cyan-600 transition group-open:rotate-180"
+            className="!text-2xl shrink-0 text-cyan-600 transition group-open/details:rotate-180"
           />
         </summary>
 
@@ -106,12 +107,13 @@ export function DashboardFloorPlan({ rooms }: { rooms: RoomStaffRow[] }) {
           {sorted.length === 0 ? (
             <p className="text-sm text-gray-500">No rooms in the system yet.</p>
           ) : (
-            <div className="max-h-[min(70vh,720px)] overflow-auto rounded-2xl border border-gray-100/80 bg-gradient-to-b from-gray-50/50 to-white/30 p-3 shadow-inner sm:p-4">
-              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 md:grid-cols-6 lg:grid-cols-9">
+            <div className="max-h-[min(75vh,880px)] min-h-[12rem] overflow-auto rounded-2xl border border-gray-100/80 bg-gradient-to-b from-gray-50/50 to-white/30 p-3 shadow-inner sm:p-4">
+              <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-2.5 md:grid-cols-6 lg:grid-cols-9">
                 {sorted.map((r) => {
                   const v = statusVisual(r.status);
                   const showGuest =
                     r.status === "occupied" && r.occupantName && String(r.occupantName).trim() !== "";
+                  const shortGuest = showGuest ? guestShortName(r.occupantName) : "";
                   const titleText = showGuest
                     ? `${r.room_type} · ${r.occupantName}`
                     : `${r.room_type} · ${v.label}`;
@@ -120,31 +122,36 @@ export function DashboardFloorPlan({ rooms }: { rooms: RoomStaffRow[] }) {
                       key={r.id}
                       title={titleText}
                       className={[
-                        "group relative flex min-h-[4.75rem] flex-col items-center justify-center overflow-hidden rounded-xl border p-1.5 text-center shadow-[0_8px_32px_rgba(15,118,110,0.06)] backdrop-blur-md transition duration-200 sm:min-h-[5rem] sm:p-2",
+                        "group/fp relative flex min-h-[5.25rem] flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border p-1.5 text-center shadow-[0_8px_32px_rgba(15,118,110,0.06)] backdrop-blur-md transition duration-200 sm:min-h-[5.5rem] sm:p-2",
                         "ring-1 ring-inset",
                         v.glass,
                         "hover:z-10 hover:scale-[1.02] hover:shadow-[0_12px_40px_rgba(15,118,110,0.12)]",
                       ].join(" ")}
                     >
-                      <div className="flex min-h-[3rem] flex-col items-center justify-center transition duration-200 group-hover:pointer-events-none group-hover:opacity-0 group-hover:scale-95 sm:min-h-[3.25rem]">
+                      <div className="flex min-h-[3.25rem] flex-col items-center justify-center transition duration-200 group-hover/fp:pointer-events-none group-hover/fp:opacity-0 group-hover/fp:scale-95 sm:min-h-[3.5rem]">
                         <span className="font-mono text-xs font-bold tabular-nums text-gray-900 sm:text-sm">
                           {r.room_number}
                         </span>
+                        {showGuest && shortGuest ? (
+                          <span className="text-english-name line-clamp-1 max-w-full px-0.5 text-[9px] font-semibold leading-tight text-blue-900 sm:text-[10px]">
+                            {shortGuest}
+                          </span>
+                        ) : null}
                         <MaterialIcon
                           name={v.icon}
-                          className={`!mt-1 !text-[15px] ${v.iconColor}`}
+                          className={`!mt-0.5 !text-[15px] ${v.iconColor}`}
                           aria-label={v.label}
                         />
                       </div>
                       <div
-                        className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-white/75 px-1.5 py-1 text-center opacity-0 backdrop-blur-[2px] transition duration-200 group-hover:pointer-events-auto group-hover:opacity-100"
+                        className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-white/75 px-1.5 py-1 text-center opacity-0 backdrop-blur-[2px] transition duration-200 group-hover/fp:pointer-events-auto group-hover/fp:opacity-100"
                         role="presentation"
                       >
                         <p className="line-clamp-2 text-[10px] font-semibold leading-tight text-gray-900 sm:text-[11px]">
                           {r.room_type}
                         </p>
                         {showGuest ? (
-                          <p className="line-clamp-2 text-[9px] leading-tight text-cyan-800 sm:text-[10px]">
+                          <p className="text-english-name line-clamp-2 text-[9px] leading-tight text-cyan-800 sm:text-[10px]">
                             {r.occupantName}
                           </p>
                         ) : (
