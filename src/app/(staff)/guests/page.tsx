@@ -1,3 +1,4 @@
+import { DownloadCsvButton } from "@/components/DownloadCsvButton";
 import { QueryAlerts } from "@/components/QueryAlerts";
 import {
   GuestCreateForm,
@@ -7,6 +8,7 @@ import {
 import { MetricTile } from "@/components/staff/MetricTile";
 import { getStaffCurrency } from "@/lib/currency-server";
 import { getGuestById, getGuestsForStaffTable } from "@/lib/guests-queries";
+import { exportGuestsCsvAction } from "@/lib/registry-export-actions";
 import { CARD_SHELL } from "@/lib/ui-classes";
 
 type Search = {
@@ -27,23 +29,34 @@ export default async function GuestsPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const [guests, currency] = await Promise.all([
+  const [guests, currency, guestsCsv] = await Promise.all([
     getGuestsForStaffTable(),
     getStaffCurrency(),
+    exportGuestsCsvAction(),
   ]);
+  const stamp = new Date().toISOString().slice(0, 10);
+  const guestsFilename = `guests-${stamp}.csv`;
   const editingId = params.edit ?? "";
   const editGuest = editingId ? await getGuestById(editingId) : null;
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">
-          Registry
-        </p>
-        <h1 className="mt-1">Guests</h1>
-        <p className="mt-2 text-sm text-gray-500 md:text-base">
-          Emails and national IDs must remain unique across the registry.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">
+            Registry
+          </p>
+          <h1 className="mt-1">Guests</h1>
+          <p className="mt-2 text-sm text-gray-500 md:text-base">
+            Emails and national IDs must remain unique across the registry.
+          </p>
+        </div>
+        <DownloadCsvButton
+          filename={guestsFilename}
+          headers={guestsCsv.headers}
+          rows={guestsCsv.rows}
+          label="Download CSV"
+        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

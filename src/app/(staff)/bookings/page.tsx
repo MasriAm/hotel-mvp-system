@@ -7,6 +7,8 @@ import { formatMoney, withStaffCurrencyQuery } from "@/lib/currency-utils";
 import { getStaffCurrency } from "@/lib/currency-server";
 import { getGuests } from "@/lib/guests-queries";
 import { getRooms } from "@/lib/rooms-queries";
+import { BookingCheckInOutButtons } from "@/components/bookings/BookingCheckInOutButtons";
+import { staffTodayYmd } from "@/lib/date-staff";
 import {
   getBookingsForList,
   guestRoomFromBooking,
@@ -106,6 +108,7 @@ export default async function BookingsPage({
     }));
   const stamp = new Date().toISOString().slice(0, 10);
   const filename = `bookings-${stamp}.csv`;
+  const todayYmd = staffTodayYmd();
 
   return (
     <div className="space-y-8">
@@ -168,12 +171,18 @@ export default async function BookingsPage({
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Total
                 </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Booking
+                </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
               {bookings.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-0">
+                  <td colSpan={7} className="p-0">
                     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
                       <div className="rounded-2xl bg-gray-50 p-4 text-gray-300 ring-1 ring-gray-900/5">
                         <svg
@@ -203,6 +212,10 @@ export default async function BookingsPage({
               ) : (
                 bookings.map((b) => {
                   const { guest, room } = guestRoomFromBooking(b);
+                  const canCheckIn =
+                    b.status.toLowerCase() === "confirmed" &&
+                    b.check_in_date === todayYmd;
+                  const canCheckOut = b.status.toLowerCase() === "checked_in";
                   return (
                     <tr
                       key={b.id}
@@ -234,6 +247,37 @@ export default async function BookingsPage({
                         {b.total_amount != null
                           ? formatMoney(Number(b.total_amount), currency)
                           : "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link
+                          className="text-sm font-medium text-gray-700 underline-offset-2 hover:text-cyan-800 hover:underline"
+                          href={withStaffCurrencyQuery(
+                            `/bookings/${encodeURIComponent(b.id)}`,
+                            currency,
+                          )}
+                          scroll={false}
+                        >
+                          View
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-2">
+                          {canCheckIn ? (
+                            <BookingCheckInOutButtons
+                              bookingId={b.id}
+                              mode="check-in"
+                            />
+                          ) : null}
+                          {canCheckOut ? (
+                            <BookingCheckInOutButtons
+                              bookingId={b.id}
+                              mode="check-out"
+                            />
+                          ) : null}
+                          {!canCheckIn && !canCheckOut ? (
+                            <span className="text-xs text-gray-400">—</span>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   );

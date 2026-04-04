@@ -111,7 +111,7 @@ export function buildInvoicePdfHtml(data: InvoiceBillingDetail): string {
     <div style="display:flex;justify-content:flex-end;margin-top:20px;">
       <div style="width:280px;background:linear-gradient(135deg,#0d9488 0%,#0f766e 100%);border-radius:16px;padding:20px 22px;color:#fff;">
         <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;"><span>Subtotal</span><span>${fmtMoney(data.subtotal)}</span></div>
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:12px;opacity:0.95;"><span>Tax (${data.taxPercent}%)</span><span>${fmtMoney(data.taxAmount)}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:12px;opacity:0.95;"><span>Tax (15%)</span><span>${fmtMoney(data.taxAmount)}</span></div>
         <div style="border-top:1px solid rgba(255,255,255,0.25);padding-top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
           <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;align-self:flex-start;">Grand total</span>
           <span style="font-size:15px;font-weight:800;text-align:right;line-height:1.35;">${esc(formatDualGrandTotal(data.grandTotal))}</span>

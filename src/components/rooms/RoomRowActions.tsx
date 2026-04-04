@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import {
   deleteRoomAction,
@@ -141,6 +142,9 @@ export function RoomRowActions({
                     setError(r.error ?? "Could not log maintenance.");
                     return;
                   }
+                  toast.success("Maintenance logged", {
+                    description: "Grand Oryx — room marked unavailable for new bookings.",
+                  });
                   setOpen(false);
                   refreshInPlace();
                 });

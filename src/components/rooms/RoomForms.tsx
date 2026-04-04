@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MaterialIcon } from "@/components/MaterialIcon";
 import {
   createRoomAction,
   logMaintenanceAction,
@@ -11,7 +12,12 @@ import {
   withStaffCurrencyQuery,
   type StaffCurrency,
 } from "@/lib/currency-utils";
-import type { RoomRecord, RoomStaffRow } from "@/lib/rooms-queries";
+import {
+  formatMaintenanceDurationDays,
+  type MaintenanceHistoryRow,
+  type RoomRecord,
+  type RoomStaffRow,
+} from "@/lib/rooms-queries";
 import {
   ACTION_CANCEL,
   BTN_PRIMARY_CYAN,
@@ -367,15 +373,31 @@ export function RoomsTable({
               </td>
               <td className="px-4 py-3 text-gray-700">
                 {r.occupantGuestId && r.occupantName ? (
-                  <Link
-                    className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
-                    href={withStaffCurrencyQuery(
-                      `/guests/${encodeURIComponent(r.occupantGuestId)}`,
-                      currency,
-                    )}
-                  >
-                    {r.occupantName}
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
+                      href={withStaffCurrencyQuery(
+                        `/guests/${encodeURIComponent(r.occupantGuestId)}`,
+                        currency,
+                      )}
+                    >
+                      {r.occupantName}
+                    </Link>
+                    {r.occupantCompletedStaysCount != null &&
+                    r.occupantCompletedStaysCount > 1 ? (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800 shadow-sm ring-1 ring-violet-100/80"
+                        title="More than one completed stay"
+                      >
+                        <MaterialIcon
+                          name="replay"
+                          className="!text-xl text-violet-700"
+                          aria-hidden
+                        />
+                        Returning guest
+                      </span>
+                    ) : null}
+                  </div>
                 ) : (
                   <span className="text-gray-400">—</span>
                 )}
@@ -519,6 +541,90 @@ export function RoomMaintenanceForm({
           </div>
         </form>
       )}
+    </section>
+  );
+}
+
+/**
+ * D1 - DESCRIBE: Read-only table of past maintenance tickets with inclusive calendar duration per row.
+ * D2 - DECIDE: Open logs use today as the end so “in progress” duration is visible without extra state.
+ * D3 - DESIGN: Newest-first; `formatMaintenanceDurationDays` keeps copy consistent with the brief (“X Days”).
+ */
+export function MaintenanceHistoryTable({
+  logs,
+}: {
+  logs: MaintenanceHistoryRow[];
+}) {
+  if (logs.length === 0) {
+    return (
+      <section className={cardClass}>
+        <h2 className="mb-2 text-lg font-semibold text-gray-900">
+          Maintenance history
+        </h2>
+        <p className="text-sm text-gray-500">
+          No maintenance logs yet. When you log work on a room, completed entries
+          appear here with duration.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className={cardClass}>
+      <h2 className="mb-2 text-lg font-semibold text-gray-900">
+        Maintenance history
+      </h2>
+      <p className="mb-6 text-sm text-gray-500">
+        Past tickets and how long each stayed open (calendar days).
+      </p>
+      <div className="overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
+        <table className="min-w-full text-left text-sm text-gray-800">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className={TABLE_HEADER_TH}>Room</th>
+              <th className={TABLE_HEADER_TH}>Reason</th>
+              <th className={TABLE_HEADER_TH}>Start</th>
+              <th className={TABLE_HEADER_TH}>End</th>
+              <th className={TABLE_HEADER_TH}>Status</th>
+              <th className={TABLE_HEADER_TH}>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            {logs.map((log) => (
+              <tr
+                key={log.id}
+                className={`${TABLE_BODY_ROW} last:border-b-0`}
+              >
+                <td className="px-4 py-3 font-medium tabular-nums text-gray-900">
+                  {log.room_number}
+                </td>
+                <td className="max-w-xs px-4 py-3 text-gray-700">
+                  {log.reason}
+                </td>
+                <td className="px-4 py-3 tabular-nums text-gray-600">
+                  {log.start_date}
+                </td>
+                <td className="px-4 py-3 tabular-nums text-gray-600">
+                  {log.end_date ?? (
+                    <span className="font-medium text-amber-800">In progress</span>
+                  )}
+                </td>
+                <td className="px-4 py-3 capitalize text-gray-700">
+                  {log.log_status.replace(/_/g, " ")}
+                </td>
+                <td className="px-4 py-3">
+                  <span className="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold tabular-nums text-gray-800">
+                    {formatMaintenanceDurationDays(
+                      log.start_date,
+                      log.end_date,
+                    )}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

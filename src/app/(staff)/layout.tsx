@@ -1,5 +1,6 @@
 import { StaffNav } from "@/components/StaffNav";
 import { StaffHeaderBar } from "@/components/staff/StaffHeaderBar";
+import { StaffOperationsSync } from "@/components/staff/StaffOperationsSync";
 import { getStaffCurrency } from "@/lib/currency-server";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export default async function StaffLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 lg:flex-row">
+      <StaffOperationsSync intervalMs={30_000} />
       <StaffNav currency={currency} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/85 px-4 py-3 shadow-[0_8px_30px_rgb(0,0,0,0.03)] backdrop-blur-lg sm:px-6 lg:px-10">

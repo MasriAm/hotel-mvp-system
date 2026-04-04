@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MaterialIcon } from "@/components/MaterialIcon";
 import {
   createGuestAction,
   deleteGuestAction,
@@ -251,12 +252,27 @@ export function GuestsTable({
               className={`${TABLE_BODY_ROW} last:border-b-0`}
             >
               <td className="px-4 py-3 font-medium text-gray-900">
-                <Link
-                  className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
-                  href={withStaffCurrencyQuery(`/guests/${g.id}`, currency)}
-                >
-                  {g.full_name}
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    className="font-medium text-cyan-700 transition-all duration-200 hover:text-cyan-900 hover:underline"
+                    href={withStaffCurrencyQuery(`/guests/${g.id}`, currency)}
+                  >
+                    {g.full_name}
+                  </Link>
+                  {g.completedStaysCount > 1 ? (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800 shadow-sm ring-1 ring-violet-100/80"
+                      title="More than one completed stay"
+                    >
+                      <MaterialIcon
+                        name="replay"
+                        className="!text-xl text-violet-700"
+                        aria-hidden
+                      />
+                      Returning guest
+                    </span>
+                  ) : null}
+                </div>
               </td>
               <td className="px-4 py-3 text-gray-700">{g.email}</td>
               <td className="px-4 py-3 tabular-nums text-gray-800">

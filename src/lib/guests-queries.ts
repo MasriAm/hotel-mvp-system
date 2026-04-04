@@ -14,6 +14,8 @@ export type GuestRecord = {
 /** Guest registry row plus current room number when they are checked in. */
 export type GuestStaffRow = GuestRecord & {
   currentRoomNumber: string | null;
+  /** Count of `checked_out` stays; used for “Returning guest” when more than one. */
+  completedStaysCount: number;
 };
 
 /**
@@ -42,12 +44,13 @@ export async function getGuests(): Promise<GuestRecord[]> {
  */
 export async function getGuestsForStaffTable(): Promise<GuestStaffRow[]> {
   const supabase = getSupabaseServer();
-  const [guestsRes, stayRes] = await Promise.all([
+  const [guestsRes, stayRes, completedRes] = await Promise.all([
     supabase.from("guests").select("*").order("full_name", { ascending: true }),
     supabase
       .from("bookings")
       .select("guest_id, rooms(room_number)")
       .eq("status", "checked_in"),
+    supabase.from("bookings").select("guest_id").eq("status", "checked_out"),
   ]);
 
   if (guestsRes.error) {
@@ -57,6 +60,16 @@ export async function getGuestsForStaffTable(): Promise<GuestStaffRow[]> {
   if (stayRes.error) {
     console.error("getGuestsForStaffTable: bookings", stayRes.error);
     throw new Error("Could not load guest rooms.");
+  }
+  if (completedRes.error) {
+    console.error("getGuestsForStaffTable: completed counts", completedRes.error);
+    throw new Error("Could not load stay counts.");
+  }
+
+  const completedByGuest = new Map<string, number>();
+  for (const row of completedRes.data ?? []) {
+    const gid = String(row.guest_id);
+    completedByGuest.set(gid, (completedByGuest.get(gid) ?? 0) + 1);
   }
 
   const roomByGuest = new Map<string, string>();
@@ -76,6 +89,7 @@ export async function getGuestsForStaffTable(): Promise<GuestStaffRow[]> {
   return (guestsRes.data ?? []).map((g) => ({
     ...(g as GuestRecord),
     currentRoomNumber: roomByGuest.get(String(g.id)) ?? null,
+    completedStaysCount: completedByGuest.get(String(g.id)) ?? 0,
   }));
 }
 

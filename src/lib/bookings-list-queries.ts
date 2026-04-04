@@ -92,3 +92,43 @@ export function guestRoomFromBooking(row: BookingListRow): {
   }
   return { guest, room, email };
 }
+
+export type BookingDetailStaffRow = {
+  id: string;
+  room_id: string;
+  guest_id: string;
+  check_in_date: string;
+  check_out_date: string;
+  status: string;
+  total_amount: number | null;
+  special_requests: string | null;
+  guests:
+    | { full_name: string; email: string }
+    | { full_name: string; email: string }[]
+    | null;
+  rooms: { room_number: string } | { room_number: string }[] | null;
+};
+
+/**
+ * D1 - DESCRIBE: Single booking for staff detail with guest and room embeds.
+ * D2 - DECIDE: Check-in/out actions reuse the same shape as the list row for consistent labels.
+ * D3 - DESIGN: Returns `null` when missing; throws only on database failure.
+ */
+export async function getBookingDetailForStaff(
+  id: string,
+): Promise<BookingDetailStaffRow | null> {
+  const supabase = getSupabaseServer();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      "id, room_id, guest_id, check_in_date, check_out_date, status, total_amount, special_requests, guests(full_name, email), rooms(room_number)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("getBookingDetailForStaff: query failed", error);
+    throw new Error("Could not load booking.");
+  }
+  return (data ?? null) as BookingDetailStaffRow | null;
+}

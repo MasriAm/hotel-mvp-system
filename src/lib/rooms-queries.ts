@@ -1,3 +1,4 @@
+import { staffTodayYmd } from "./date-staff";
 import { getSupabaseServer } from "./supabase-server";
 
 export type RoomRecord = {
@@ -17,7 +18,47 @@ export type RoomRecord = {
 export type RoomStaffRow = RoomRecord & {
   occupantGuestId: string | null;
   occupantName: string | null;
+  /** Active `checked_in` booking id for check-out from dashboard/rooms. */
+  occupantBookingId: string | null;
+  /** `confirmed` booking id when check-in is due today (room still available until check-in). */
+  pendingCheckInBookingId: string | null;
+  /** `checked_out` count for the current occupant; for “Returning guest” when more than one. */
+  occupantCompletedStaysCount: number | null;
 };
+
+/** Past maintenance log row for staff history (room label + duration). */
+export type MaintenanceHistoryRow = {
+  id: string;
+  room_number: string;
+  reason: string;
+  start_date: string;
+  end_date: string | null;
+  log_status: string;
+};
+
+/**
+ * D1 - DESCRIBE: Calendar-day span from `start_date` through `end_date`, or through today when the log is still open.
+ * D2 - DECIDE: In-progress tickets use “now” as the open end so duration stays accurate on the dashboard.
+ * D3 - DESIGN: Inclusive day count; returns `"X Day"` / `"X Days"` for table labels.
+ */
+export function formatMaintenanceDurationDays(
+  start_date: string,
+  end_date: string | null,
+): string {
+  const parseLocal = (s: string) => {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const start = parseLocal(start_date);
+  const end = end_date ? parseLocal(end_date) : new Date();
+  start.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  const diffDays = Math.round(
+    (end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000),
+  );
+  const inclusive = Math.max(1, diffDays + 1);
+  return `${inclusive} ${inclusive === 1 ? "Day" : "Days"}`;
+}
 
 /**
  * D1 - DESCRIBE: Loads every row from `rooms` ordered by room number for the staff list view.
@@ -45,12 +86,19 @@ export async function getRooms(): Promise<RoomRecord[]> {
  */
 export async function getRoomsForStaffTable(): Promise<RoomStaffRow[]> {
   const supabase = getSupabaseServer();
-  const [roomsRes, occRes] = await Promise.all([
+  const today = staffTodayYmd();
+  const [roomsRes, occRes, completedRes, pendingRes] = await Promise.all([
     supabase.from("rooms").select("*").order("room_number", { ascending: true }),
     supabase
       .from("bookings")
-      .select("room_id, guest_id, guests(id, full_name)")
+      .select("id, room_id, guest_id, guests(id, full_name)")
       .eq("status", "checked_in"),
+    supabase.from("bookings").select("guest_id").eq("status", "checked_out"),
+    supabase
+      .from("bookings")
+      .select("id, room_id")
+      .eq("status", "confirmed")
+      .eq("check_in_date", today),
   ]);
 
   if (roomsRes.error) {
@@ -61,8 +109,30 @@ export async function getRoomsForStaffTable(): Promise<RoomStaffRow[]> {
     console.error("getRoomsForStaffTable: bookings", occRes.error);
     throw new Error("Could not load room occupants.");
   }
+  if (completedRes.error) {
+    console.error("getRoomsForStaffTable: completed counts", completedRes.error);
+    throw new Error("Could not load stay counts.");
+  }
+  if (pendingRes.error) {
+    console.error("getRoomsForStaffTable: pending check-ins", pendingRes.error);
+    throw new Error("Could not load today’s arrivals.");
+  }
 
-  const byRoom = new Map<string, { guestId: string; name: string }>();
+  const completedByGuest = new Map<string, number>();
+  for (const row of completedRes.data ?? []) {
+    const gid = String(row.guest_id);
+    completedByGuest.set(gid, (completedByGuest.get(gid) ?? 0) + 1);
+  }
+
+  const pendingCheckInByRoom = new Map<string, string>();
+  for (const row of pendingRes.data ?? []) {
+    pendingCheckInByRoom.set(String(row.room_id), String(row.id));
+  }
+
+  const byRoom = new Map<
+    string,
+    { guestId: string; name: string; bookingId: string }
+  >();
   for (const row of occRes.data ?? []) {
     const gid = String(row.guest_id ?? "");
     let name = "";
@@ -78,15 +148,65 @@ export async function getRoomsForStaffTable(): Promise<RoomStaffRow[]> {
         if ("id" in g0 && g0.id) guestId = String(g0.id);
       }
     }
-    byRoom.set(String(row.room_id), { guestId, name: name || "Guest" });
+    byRoom.set(String(row.room_id), {
+      guestId,
+      name: name || "Guest",
+      bookingId: String(row.id),
+    });
   }
 
   return (roomsRes.data ?? []).map((r) => {
     const o = byRoom.get(String(r.id));
+    const occCount = o?.guestId
+      ? (completedByGuest.get(o.guestId) ?? 0)
+      : null;
     return {
       ...(r as RoomRecord),
       occupantGuestId: o?.guestId ?? null,
       occupantName: o?.name ?? null,
+      occupantBookingId: o?.bookingId ?? null,
+      pendingCheckInBookingId: pendingCheckInByRoom.get(String(r.id)) ?? null,
+      occupantCompletedStaysCount: occCount,
+    };
+  });
+}
+
+/**
+ * D1 - DESCRIBE: All maintenance log rows with room numbers for the history table on the rooms page.
+ * D2 - DECIDE: Ordered newest-first so recent work appears at the top without extra client sorting.
+ * D3 - DESIGN: Throws on Supabase error; unwraps `rooms(room_number)` embed defensively.
+ */
+export async function getMaintenanceLogsHistory(): Promise<
+  MaintenanceHistoryRow[]
+> {
+  const supabase = getSupabaseServer();
+  const { data, error } = await supabase
+    .from("maintenance_logs")
+    .select("id, reason, start_date, end_date, status, rooms(room_number)")
+    .order("start_date", { ascending: false });
+
+  if (error) {
+    console.error("getMaintenanceLogsHistory: query failed", error);
+    throw new Error("Could not load maintenance history.");
+  }
+
+  return (data ?? []).map((row) => {
+    const r = row.rooms as
+      | { room_number?: string }
+      | { room_number?: string }[]
+      | null;
+    const r0 = Array.isArray(r) ? r[0] : r;
+    const room_number =
+      r0 && typeof r0 === "object" && "room_number" in r0
+        ? String((r0 as { room_number: string }).room_number)
+        : "?";
+    return {
+      id: String(row.id),
+      room_number,
+      reason: String(row.reason ?? ""),
+      start_date: String(row.start_date ?? ""),
+      end_date: row.end_date ? String(row.end_date) : null,
+      log_status: String(row.status ?? ""),
     };
   });
 }

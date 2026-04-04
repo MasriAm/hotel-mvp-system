@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { DashboardArrivalDepartureCards } from "@/components/dashboard/DashboardArrivalDepartureCards";
 import { DashboardRoomStatus } from "@/components/dashboard/DashboardRoomStatus";
 import { DashboardWidgetCharts } from "@/components/dashboard/DashboardWidgetCharts";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import { RefreshPageButton } from "@/components/RefreshPageButton";
 import { MetricTile } from "@/components/staff/MetricTile";
-import { StaffRouteAutoRefresh } from "@/components/staff/StaffRouteAutoRefresh";
 import { growthVsBenchmark } from "@/lib/dashboard-chart-utils";
 import {
   getDashboardBundle,
@@ -16,6 +16,7 @@ import {
   withStaffCurrencyQuery,
   type StaffCurrency,
 } from "@/lib/currency-utils";
+import { getTodayArrivalsAndDepartures } from "@/lib/dashboard-arrivals-queries";
 import { getStaffCurrency } from "@/lib/currency-server";
 import { getRoomsForStaffTable } from "@/lib/rooms-queries";
 import { CARD_SHELL, PAGE_SECTION_TITLE } from "@/lib/ui-classes";
@@ -74,10 +75,11 @@ export default async function DashboardPage({
   const tf = parseDashboardTimeframe(
     typeof params.tf === "string" ? params.tf : undefined,
   );
-  const [currency, bundle, roomRows] = await Promise.all([
+  const [currency, bundle, roomRows, movements] = await Promise.all([
     getStaffCurrency(),
     getDashboardBundle(tf),
     getRoomsForStaffTable(),
+    getTodayArrivalsAndDepartures(),
   ]);
 
   const g = {
@@ -100,7 +102,6 @@ export default async function DashboardPage({
 
   return (
     <div className="space-y-8">
-      <StaffRouteAutoRefresh intervalMs={30_000} />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-700">
@@ -184,6 +185,12 @@ export default async function DashboardPage({
           />
         </div>
       </div>
+
+      <DashboardArrivalDepartureCards
+        arrivals={movements.arrivals}
+        departures={movements.departures}
+        currency={currency}
+      />
 
       <DashboardRoomStatus rooms={roomRows} currency={currency} />
 

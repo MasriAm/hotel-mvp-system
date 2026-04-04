@@ -22,14 +22,32 @@ import { MaterialIcon } from "@/components/MaterialIcon";
 export function bookingStatusPillClass(status: string): string {
   const s = status.toLowerCase();
   if (s === "cancelled")
-    return "border border-gray-200 bg-gray-100 text-gray-800";
+    return "border border-slate-200 bg-slate-50 text-slate-600";
   if (s === "pending")
-    return "border border-yellow-200 bg-yellow-50 text-yellow-800";
+    return "border border-amber-200 bg-amber-50 text-amber-700";
   if (s === "confirmed" || s === "checked_in")
-    return "border border-green-200 bg-green-50 text-green-800";
+    return "border border-emerald-200 bg-emerald-50 text-emerald-700";
   if (s === "checked_out")
     return "border border-gray-200 bg-gray-50 text-gray-700";
   return "border border-indigo-200 bg-indigo-50 text-indigo-800";
+}
+
+/**
+ * D1 - DESCRIBE: Booking bar fill/border (horizontal edges) aligned with status; vertical check-in/out accents stay on the button.
+ * D2 - DECIDE: Matches Task 8 brief (emerald / amber / slate) while keeping emerald/rose vertical markers readable.
+ * D3 - DESIGN: Composes with `border-l-[4px] border-l-emerald-500 border-r-[4px] border-r-rose-500` on the bar.
+ */
+export function bookingBarSurfaceClass(status: string): string {
+  const s = status.toLowerCase();
+  if (s === "cancelled")
+    return "border-y border-slate-200 bg-slate-50 text-slate-700";
+  if (s === "pending")
+    return "border-y border-amber-200 bg-amber-50 text-amber-800";
+  if (s === "confirmed" || s === "checked_in")
+    return "border-y border-emerald-200 bg-emerald-50 text-emerald-800";
+  if (s === "checked_out")
+    return "border-y border-gray-200 bg-gray-50 text-gray-800";
+  return "border-y border-indigo-200 bg-indigo-50 text-indigo-900";
 }
 
 /**
@@ -330,7 +348,7 @@ export function BookingCalendar({
               <button
                 key={s.id}
                 type="button"
-                className="absolute flex cursor-pointer items-center overflow-hidden rounded-md border-y border-gray-200 bg-white/95 px-1.5 text-left text-[10px] font-semibold leading-tight text-gray-900 shadow-sm ring-1 ring-gray-900/5 transition-all hover:bg-cyan-50/80 hover:ring-cyan-200/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 border-l-[4px] border-l-emerald-500 border-r-[4px] border-r-rose-500"
+                className={`absolute flex cursor-pointer items-center overflow-hidden rounded-md px-1.5 text-left text-[10px] font-semibold leading-tight shadow-sm ring-1 ring-gray-900/5 transition-all hover:ring-cyan-200/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 border-l-[4px] border-l-emerald-500 border-r-[4px] border-r-rose-500 ${bookingBarSurfaceClass(s.booking.status)}`}
                 style={{
                   left: `${leftPct}%`,
                   width: `${widthPct}%`,

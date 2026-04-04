@@ -160,7 +160,7 @@ export function InvoiceBillingVisual({
             </span>
           </div>
           <div className="mt-2 flex justify-between text-sm">
-            <span className="text-teal-100/90">Tax ({data.taxPercent}%)</span>
+            <span className="text-teal-100/90">Tax (15%)</span>
             <span className="tabular-nums">
               {formatMoney(data.taxAmount, currency)}
             </span>

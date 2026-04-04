@@ -1,10 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireSession } from "./auth";
 import { findOverlappingBookingId } from "./bookings-actions";
+import { staffTodayYmd } from "./date-staff";
 import { sumResolvedServiceChargesForBooking } from "./services-actions";
 import { getSupabaseServer } from "./supabase-server";
 import { supabase } from "./supabase";
+
+function revalidateStaffOpsPaths() {
+  revalidatePath("/bookings");
+  revalidatePath("/dashboard");
+  revalidatePath("/rooms");
+  revalidatePath("/calendar");
+  revalidatePath("/guests");
+  revalidatePath("/invoices");
+}
 
 /** Canonical nightly rates by room category (matches front-desk pricing sheet). */
 const ROOM_TYPE_RATES: Record<string, number> = {
@@ -153,11 +164,7 @@ export async function createBookingWithCalculatedTotal(input: {
       return { ok: false, message: "Booking created but room status could not be updated." };
     }
 
-    revalidatePath("/bookings");
-    revalidatePath("/calendar");
-    revalidatePath("/rooms");
-    revalidatePath("/guests");
-    revalidatePath("/dashboard");
+    revalidateStaffOpsPaths();
 
     return {
       ok: true,
@@ -190,6 +197,12 @@ export async function checkOutAndCreateInvoice(input: {
   | { ok: false; message: string }
 > {
   try {
+    await requireSession();
+  } catch {
+    return { ok: false, message: "Unauthorized." };
+  }
+
+  try {
     const db = getSupabaseServer();
     const { data: booking, error: bookingError } = await db
       .from("bookings")
@@ -205,6 +218,10 @@ export async function checkOutAndCreateInvoice(input: {
       return { ok: false, message: "Booking not found." };
     }
 
+    if (booking.status === "checked_out") {
+      return { ok: false, message: "This stay is already checked out." };
+    }
+
     if (booking.status !== "checked_in") {
       return {
         ok: false,
@@ -212,19 +229,49 @@ export async function checkOutAndCreateInvoice(input: {
       };
     }
 
-    // Idempotency: one invoice per booking when possible.
     const { data: existingInvoice, error: existingErr } = await db
       .from("invoices")
-      .select("id")
+      .select("id, subtotal, tax_amount, grand_total")
       .eq("booking_id", booking.id)
       .maybeSingle();
 
     if (existingErr) {
-      console.error("checkOutAndCreateInvoice: duplicate invoice check failed", existingErr);
+      console.error("checkOutAndCreateInvoice: invoice check failed", existingErr);
       return { ok: false, message: "Could not verify existing invoices." };
     }
+
     if (existingInvoice) {
-      return { ok: false, message: "This booking already has an invoice." };
+      const { error: bookingUpdateError } = await db
+        .from("bookings")
+        .update({ status: "checked_out", updated_at: new Date().toISOString() })
+        .eq("id", booking.id);
+
+      if (bookingUpdateError) {
+        console.error("checkOutAndCreateInvoice: booking update failed", bookingUpdateError);
+        return { ok: false, message: "Could not complete check-out." };
+      }
+
+      const { error: roomUpdateError } = await db
+        .from("rooms")
+        .update({ status: "cleaning", updated_at: new Date().toISOString() })
+        .eq("id", booking.room_id);
+
+      if (roomUpdateError) {
+        console.error("checkOutAndCreateInvoice: room status update failed", roomUpdateError);
+        return {
+          ok: false,
+          message: "Booking closed but room status could not be set to cleaning.",
+        };
+      }
+
+      revalidateStaffOpsPaths();
+      return {
+        ok: true,
+        invoiceId: String(existingInvoice.id),
+        subtotal: Number(existingInvoice.subtotal),
+        taxAmount: Number(existingInvoice.tax_amount),
+        grandTotal: Number(existingInvoice.grand_total),
+      };
     }
 
     const roomSubtotalRaw = booking.total_amount;
@@ -280,6 +327,7 @@ export async function checkOutAndCreateInvoice(input: {
       return { ok: false, message: "Check-out recorded but room status could not be updated." };
     }
 
+    revalidateStaffOpsPaths();
     return {
       ok: true,
       invoiceId: invoice.id,
@@ -289,6 +337,106 @@ export async function checkOutAndCreateInvoice(input: {
     };
   } catch (e) {
     console.error("checkOutAndCreateInvoice: unexpected error", e);
+    const message = e instanceof Error ? e.message : "Unexpected error.";
+    return { ok: false, message };
+  }
+}
+
+/**
+ * D1 - DESCRIBE: Confirms arrival on the scheduled day: `confirmed` → `checked_in`, room `available` → `occupied`.
+ * D2 - DECIDE: Blocks off-day or wrong-status transitions so the ledger cannot drift from front-desk procedure.
+ * D3 - DESIGN: Uses local “today” vs `check_in_date`; `requireSession` + `revalidateStaffOpsPaths`.
+ */
+export async function checkInBookingAction(
+  bookingId: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, message: "Unauthorized." };
+  }
+
+  const id = bookingId.trim();
+  if (!id) {
+    return { ok: false, message: "Missing booking id." };
+  }
+
+  try {
+    const db = getSupabaseServer();
+    const today = staffTodayYmd();
+    const { data: booking, error: bookingError } = await db
+      .from("bookings")
+      .select("id, room_id, check_in_date, status")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (bookingError) {
+      console.error("checkInBookingAction: booking fetch failed", bookingError);
+      return { ok: false, message: "Could not load booking." };
+    }
+    if (!booking) {
+      return { ok: false, message: "Booking not found." };
+    }
+
+    if (String(booking.status).toLowerCase() !== "confirmed") {
+      return {
+        ok: false,
+        message: "Check-in is only available for confirmed bookings.",
+      };
+    }
+
+    if (String(booking.check_in_date) !== today) {
+      return {
+        ok: false,
+        message: "Check-in is only available on the scheduled arrival date.",
+      };
+    }
+
+    const { data: room, error: roomError } = await db
+      .from("rooms")
+      .select("id, status")
+      .eq("id", booking.room_id)
+      .maybeSingle();
+
+    if (roomError || !room) {
+      return { ok: false, message: "Could not load room." };
+    }
+
+    if (String(room.status).toLowerCase() !== "available") {
+      return {
+        ok: false,
+        message:
+          "Room must be available before check-in. Finish cleaning or maintenance first.",
+      };
+    }
+
+    const { error: bookingUpdateError } = await db
+      .from("bookings")
+      .update({ status: "checked_in", updated_at: new Date().toISOString() })
+      .eq("id", booking.id);
+
+    if (bookingUpdateError) {
+      console.error("checkInBookingAction: booking update failed", bookingUpdateError);
+      return { ok: false, message: "Could not update booking status." };
+    }
+
+    const { error: roomUpdateError } = await db
+      .from("rooms")
+      .update({ status: "occupied", updated_at: new Date().toISOString() })
+      .eq("id", booking.room_id);
+
+    if (roomUpdateError) {
+      console.error("checkInBookingAction: room update failed", roomUpdateError);
+      return {
+        ok: false,
+        message: "Booking updated but room status could not be set to occupied.",
+      };
+    }
+
+    revalidateStaffOpsPaths();
+    return { ok: true };
+  } catch (e) {
+    console.error("checkInBookingAction: unexpected error", e);
     const message = e instanceof Error ? e.message : "Unexpected error.";
     return { ok: false, message };
   }

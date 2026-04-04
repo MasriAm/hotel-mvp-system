@@ -4,10 +4,8 @@ import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
 import { formatMoney, withStaffCurrencyQuery } from "@/lib/currency-utils";
 import { getStaffCurrency } from "@/lib/currency-server";
-import {
-  invoiceGuestCellLabel,
-  paymentStatusPillClass,
-} from "@/lib/invoice-payment-status-styles";
+import { InvoicePaymentStatusSelect } from "@/components/invoices/InvoicePaymentStatusSelect";
+import { invoiceGuestCellLabel } from "@/lib/invoice-payment-status-styles";
 import {
   getInvoicesForList,
   guestRoomFromInvoice,
@@ -212,11 +210,10 @@ export default async function InvoicesPage({
                         {formatMoney(Number(inv.grand_total), currency)}
                       </td>
                       <td className="px-4 py-3 text-gray-700">
-                        <span
-                          className={paymentStatusPillClass(inv.payment_status)}
-                        >
-                          {inv.payment_status?.trim() || "—"}
-                        </span>
+                        <InvoicePaymentStatusSelect
+                          invoiceId={inv.id}
+                          currentStatus={inv.payment_status}
+                        />
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-gray-600">
                         {inv.booking_id ?? "—"}

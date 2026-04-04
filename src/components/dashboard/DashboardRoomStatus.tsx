@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookingCheckInOutButtons } from "@/components/bookings/BookingCheckInOutButtons";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import type { RoomStaffRow } from "@/lib/rooms-queries";
 import {
@@ -87,7 +88,7 @@ export function DashboardRoomStatus({
                 key={r.id}
                 className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white/90 px-4 py-3 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5"
               >
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-bold tabular-nums text-gray-900">
                       {r.room_number}
@@ -123,6 +124,20 @@ export function DashboardRoomStatus({
                       <span className="text-gray-400">—</span>
                     )}
                   </p>
+                  <div className="flex flex-wrap gap-2">
+                    {r.pendingCheckInBookingId ? (
+                      <BookingCheckInOutButtons
+                        bookingId={r.pendingCheckInBookingId}
+                        mode="check-in"
+                      />
+                    ) : null}
+                    {r.status === "occupied" && r.occupantBookingId ? (
+                      <BookingCheckInOutButtons
+                        bookingId={r.occupantBookingId}
+                        mode="check-out"
+                      />
+                    ) : null}
+                  </div>
                 </div>
               </li>
             );

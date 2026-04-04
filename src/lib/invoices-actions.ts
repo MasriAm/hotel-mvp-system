@@ -1,7 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireSession } from "./auth";
 import { localToUsd } from "./currency-utils";
+import { getSupabaseServer } from "./supabase-server";
 import { buildInvoicePdfHtml } from "./invoice-pdf-html";
 import {
   getBillingExportRows,
@@ -85,6 +87,55 @@ export async function generateInvoicePdfAction(
  * D2 - DECIDE: Server-side aggregation matches Supabase truth; staff cannot tamper with row data before export.
  * D3 - DESIGN: UTF-8 CSV via `rowsToCsvString`; filename uses `billing_data_[ISO date].csv`; gated by `requireSession`.
  */
+const PAYMENT_STATUS_LABELS = new Map<string, string>([
+  ["pending", "Pending"],
+  ["paid", "Paid"],
+  ["cancelled", "Cancelled"],
+  ["failed", "Failed"],
+]);
+
+/**
+ * D1 - DESCRIBE: Updates `invoices.payment_status` from the staff ledger without opening the receipt.
+ * D2 - DECIDE: Normalized lowercase input maps to Title Case values stored in Supabase for CSV and pill styling.
+ * D3 - DESIGN: `requireSession`; `revalidatePath('/invoices')`; rejects unknown statuses.
+ */
+export async function updateInvoiceStatusAction(
+  invoiceId: string,
+  statusRaw: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, message: "Unauthorized." };
+  }
+
+  const id = invoiceId.trim();
+  if (!id) {
+    return { ok: false, message: "Missing invoice id." };
+  }
+
+  const key = statusRaw.trim().toLowerCase();
+  const label = PAYMENT_STATUS_LABELS.get(key);
+  if (!label) {
+    return { ok: false, message: "Invalid payment status." };
+  }
+
+  const supabase = getSupabaseServer();
+  const { error } = await supabase
+    .from("invoices")
+    .update({ payment_status: label })
+    .eq("id", id);
+
+  if (error) {
+    console.error("updateInvoiceStatusAction: update failed", error);
+    return { ok: false, message: "Could not update payment status." };
+  }
+
+  revalidatePath("/invoices");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
 export async function exportBillingDataCsvAction(): Promise<
   | { ok: true; csv: string; filename: string }
   | { ok: false; message: string }

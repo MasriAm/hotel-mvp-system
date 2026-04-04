@@ -1,13 +1,19 @@
+import { DownloadCsvButton } from "@/components/DownloadCsvButton";
 import { QueryAlerts } from "@/components/QueryAlerts";
 import {
+  MaintenanceHistoryTable,
   RoomCreateForm,
   RoomEditForm,
   RoomMaintenanceForm,
   RoomsTable,
 } from "@/components/rooms/RoomForms";
-import { StaffRouteAutoRefresh } from "@/components/staff/StaffRouteAutoRefresh";
 import { getStaffCurrency } from "@/lib/currency-server";
-import { getRoomById, getRoomsForStaffTable } from "@/lib/rooms-queries";
+import { exportRoomsCsvAction } from "@/lib/registry-export-actions";
+import {
+  getMaintenanceLogsHistory,
+  getRoomById,
+  getRoomsForStaffTable,
+} from "@/lib/rooms-queries";
 import { CARD_SHELL } from "@/lib/ui-classes";
 
 type Search = {
@@ -32,10 +38,14 @@ export default async function RoomsPage({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const [rooms, currency] = await Promise.all([
+  const [rooms, currency, maintenanceLogs, roomsCsv] = await Promise.all([
     getRoomsForStaffTable(),
     getStaffCurrency(),
+    getMaintenanceLogsHistory(),
+    exportRoomsCsvAction(),
   ]);
+  const stamp = new Date().toISOString().slice(0, 10);
+  const roomsFilename = `rooms-${stamp}.csv`;
   const bookDate =
     typeof params.bookDate === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(params.bookDate)
@@ -50,15 +60,22 @@ export default async function RoomsPage({
 
   return (
     <div className="space-y-8">
-      <StaffRouteAutoRefresh intervalMs={30_000} />
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">
-          Inventory
-        </p>
-        <h1 className="mt-1">Rooms</h1>
-        <p className="mt-2 text-sm text-gray-500 md:text-base">
-          Manage inventory. Room numbers must stay unique.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">
+            Inventory
+          </p>
+          <h1 className="mt-1">Rooms</h1>
+          <p className="mt-2 text-sm text-gray-500 md:text-base">
+            Manage inventory. Room numbers must stay unique.
+          </p>
+        </div>
+        <DownloadCsvButton
+          filename={roomsFilename}
+          headers={roomsCsv.headers}
+          rows={roomsCsv.rows}
+          label="Download CSV"
+        />
       </div>
 
       <QueryAlerts
@@ -125,6 +142,8 @@ export default async function RoomsPage({
           <RoomsTable rooms={rooms} currency={currency} />
         </div>
       </section>
+
+      <MaintenanceHistoryTable logs={maintenanceLogs} />
 
       <RoomMaintenanceForm
         rooms={rooms}

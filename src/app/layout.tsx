@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -34,6 +35,19 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-gray-50 font-sans text-gray-900">
         {children}
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            classNames: {
+              toast:
+                "border border-gray-200 bg-white font-sans text-gray-900 shadow-lg",
+              success:
+                "border-emerald-200 bg-emerald-50 text-emerald-950",
+              error: "border-rose-200 bg-rose-50 text-rose-950",
+              info: "border-cyan-200 bg-cyan-50 text-cyan-950",
+            },
+          }}
+        />
       </body>
     </html>
   );
