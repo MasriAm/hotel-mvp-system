@@ -1,11 +1,12 @@
+import { GlobalSearchBar } from "@/components/GlobalSearchBar";
 import { StaffNav } from "@/components/StaffNav";
 
 export const dynamic = "force-dynamic";
 
 /**
- * D1 - DESCRIBE: Staff route shell with left sidebar and scrollable main pane on a soft gray canvas.
- * D2 - DECIDE: All authenticated modules share one enterprise-style frame without changing how children fetch data.
- * D3 - DESIGN: `min-h-screen bg-gray-50` outer flex; `StaffNav` + `main` with responsive padding; children unchanged structurally.
+ * D1 - DESCRIBE: Staff route shell with sidebar, sticky top search bar, and scrollable main pane on a soft gray canvas.
+ * D2 - DECIDE: Global search stays visible while scrolling long guest or invoice lists without a second navigation pattern.
+ * D3 - DESIGN: `lg:flex-row` sidebar + column (`GlobalSearchBar` in `header`, then `main`); same `max-w-6xl` alignment as page content.
  */
 export default function StaffLayout({
   children,
@@ -15,9 +16,16 @@ export default function StaffLayout({
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 lg:flex-row">
       <StaffNav />
-      <main className="min-h-screen flex-1 overflow-x-auto px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-        <div className="mx-auto max-w-6xl">{children}</div>
-      </main>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 border-b border-gray-100 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-10">
+          <div className="mx-auto flex max-w-6xl items-center justify-end gap-4">
+            <GlobalSearchBar />
+          </div>
+        </header>
+        <main className="min-h-screen flex-1 overflow-x-auto px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

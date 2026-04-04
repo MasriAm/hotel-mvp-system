@@ -36,6 +36,12 @@ export function StaffNavLinks({ isAdmin }: { isAdmin: boolean }) {
       <Link className={itemClass("/guests")} href="/guests">
         Guests
       </Link>
+      <Link className={itemClass("/bookings")} href="/bookings">
+        Bookings
+      </Link>
+      <Link className={itemClass("/invoices")} href="/invoices">
+        Invoices
+      </Link>
       <Link className={itemClass("/calendar")} href="/calendar">
         Calendar
       </Link>

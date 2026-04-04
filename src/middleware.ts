@@ -19,6 +19,8 @@ export async function middleware(request: NextRequest) {
       (!pathname.startsWith("/dashboard") &&
         !pathname.startsWith("/rooms") &&
         !pathname.startsWith("/guests") &&
+        !pathname.startsWith("/bookings") &&
+        !pathname.startsWith("/invoices") &&
         !pathname.startsWith("/calendar") &&
         !pathname.startsWith("/admin"))
     ) {
@@ -75,6 +77,10 @@ export const config = {
     "/rooms/:path*",
     "/guests",
     "/guests/:path*",
+    "/bookings",
+    "/bookings/:path*",
+    "/invoices",
+    "/invoices/:path*",
     "/calendar",
     "/calendar/:path*",
     "/admin",
