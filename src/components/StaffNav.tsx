@@ -1,11 +1,11 @@
-import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { logoutAction } from "@/lib/auth-actions";
+import { StaffNavLinks } from "@/components/StaffNavLinks";
 
 /**
- * D1 - DESCRIBE: Top navigation for authenticated staff with links to core modules, optional admin entry, and logout.
- * D2 - DECIDE: Every protected page shares the same shell so judges see a consistent product during navigation.
- * D3 - DESIGN: Async server component reads `getSession()`; renders admin link only when `role === 'admin'`; logout uses a form POST to `logoutAction`.
+ * D1 - DESCRIBE: Left sidebar shell with brand, session-gated nav links, and logout—layout only; links delegate to `StaffNavLinks` for active UI.
+ * D2 - DECIDE: Staff still load `getSession()` once here; role gates Admin link without touching auth logic.
+ * D3 - DESIGN: `bg-white`, `border-r border-gray-100`, flex column; logout as full-width `rounded-xl` slate button posting to `logoutAction`.
  */
 export async function StaffNav() {
   const session = await getSession();
@@ -13,40 +13,32 @@ export async function StaffNav() {
     return null;
   }
 
-  const linkClass =
-    "text-sm font-medium text-slate-200 hover:text-white underline-offset-4 hover:underline";
-
   return (
-    <header className="border-b border-slate-800 bg-slate-950">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <span className="text-sm font-semibold tracking-tight text-white">
-          Hotel MVP
-        </span>
-        <nav className="flex flex-wrap items-center gap-4">
-          <Link className={linkClass} href="/dashboard">
-            Dashboard
-          </Link>
-          <Link className={linkClass} href="/rooms">
-            Rooms
-          </Link>
-          <Link className={linkClass} href="/guests">
-            Guests
-          </Link>
-          {session.role === "admin" ? (
-            <Link className={linkClass} href="/admin/settings">
-              Admin
-            </Link>
-          ) : null}
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="rounded-md border border-slate-600 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 hover:bg-slate-800"
-            >
-              Log out
-            </button>
-          </form>
-        </nav>
+    <aside className="flex w-full shrink-0 flex-col border-b border-gray-100 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+      <div className="flex flex-1 flex-col gap-8 p-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+            Operations
+          </p>
+          <p className="mt-1 text-lg font-bold tracking-tight text-gray-900">
+            Grand Oryx
+          </p>
+          <p className="mt-0.5 truncate text-xs text-gray-500" title={session.username}>
+            {session.username}
+          </p>
+        </div>
+        <StaffNavLinks isAdmin={session.role === "admin"} />
       </div>
-    </header>
+      <div className="border-t border-gray-100 p-4">
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
+          >
+            Log out
+          </button>
+        </form>
+      </div>
+    </aside>
   );
 }

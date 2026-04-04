@@ -1,7 +1,7 @@
 /**
  * D1 - DESCRIBE: Renders one-off success or error banners driven by URL search params after server actions redirect.
  * D2 - DECIDE: Staff need immediate feedback after create/update without adding client-side toast libraries.
- * D3 - DESIGN: Pure presentational; parent passes decoded query strings or undefined.
+ * D3 - DESIGN: Card-like alerts on gray-50 pages: soft borders, rounded-2xl, semantic text colors—no logic changes.
  */
 export function QueryAlerts(props: {
   error?: string;
@@ -14,7 +14,7 @@ export function QueryAlerts(props: {
   if (error) {
     return (
       <div
-        className="mb-4 rounded-md border border-red-500/50 bg-red-950/50 px-3 py-2 text-sm text-red-100"
+        className="rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-800 shadow-sm"
         role="alert"
       >
         {error}
@@ -23,21 +23,21 @@ export function QueryAlerts(props: {
   }
   if (saved) {
     return (
-      <div className="mb-4 rounded-md border border-emerald-500/50 bg-emerald-950/40 px-3 py-2 text-sm text-emerald-100">
+      <div className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 shadow-sm">
         Saved successfully.
       </div>
     );
   }
   if (deleted) {
     return (
-      <div className="mb-4 rounded-md border border-emerald-500/50 bg-emerald-950/40 px-3 py-2 text-sm text-emerald-100">
+      <div className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 shadow-sm">
         Deleted successfully.
       </div>
     );
   }
   if (maintenance) {
     return (
-      <div className="mb-4 rounded-md border border-amber-500/50 bg-amber-950/40 px-3 py-2 text-sm text-amber-100">
+      <div className="rounded-2xl border border-amber-100 bg-white p-4 text-sm font-medium text-amber-900 shadow-sm">
         Maintenance logged and room marked unavailable for booking.
       </div>
     );

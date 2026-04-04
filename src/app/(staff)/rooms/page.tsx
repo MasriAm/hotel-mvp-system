@@ -18,7 +18,7 @@ type Search = {
 /**
  * D1 - DESCRIBE: Full rooms management view: add form, optional edit form, data table, and maintenance logger.
  * D2 - DECIDE: Front desk spends most time here; maintenance ties into the existing server action for the storyline.
- * D3 - DESIGN: Loads `getRooms()`; `edit` query loads `getRoomById`; surfaces flash messages from action redirects.
+ * D3 - DESIGN: Loads `getRooms()`; `edit` query loads `getRoomById`; surfaces flash messages from action redirects; page chrome is typography + spacing only.
  */
 export default async function RoomsPage({
   searchParams,
@@ -33,8 +33,10 @@ export default async function RoomsPage({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Rooms</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
+          Rooms
+        </h1>
+        <p className="mt-2 text-sm text-gray-500 md:text-base">
           Manage inventory. Room numbers must stay unique.
         </p>
       </div>
@@ -48,11 +50,11 @@ export default async function RoomsPage({
 
       {editingId && !editRoom ? (
         <div
-          className="rounded-md border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-sm text-amber-100"
+          className="rounded-2xl border border-amber-100 bg-white p-4 text-sm text-amber-900 shadow-sm"
           role="alert"
         >
           Room not found for edit.{" "}
-          <a className="underline" href="/rooms">
+          <a className="font-medium text-indigo-600 hover:underline" href="/rooms">
             Clear filter
           </a>
         </div>
@@ -60,10 +62,15 @@ export default async function RoomsPage({
 
       {!editRoom ? <RoomCreateForm /> : <RoomEditForm room={editRoom} />}
 
-      <div className="space-y-2">
-        <h2 className="text-lg font-medium text-white">All rooms</h2>
-        <RoomsTable rooms={rooms} />
-      </div>
+      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+        <h2 className="text-lg font-semibold text-gray-900">All rooms</h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Live inventory and nightly rates.
+        </p>
+        <div className="mt-6">
+          <RoomsTable rooms={rooms} />
+        </div>
+      </section>
 
       <RoomMaintenanceForm rooms={rooms} />
     </div>

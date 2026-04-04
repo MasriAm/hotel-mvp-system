@@ -16,7 +16,7 @@ type Search = {
 /**
  * D1 - DESCRIBE: Guest registry with add/edit flows and duplicate-safe email and national ID fields.
  * D2 - DECIDE: Reception must capture government ID next to contact info for audit and booking linkage.
- * D3 - DESIGN: Loads all guests; optional `edit` query hydrates `GuestEditForm`; flash messages from actions.
+ * D3 - DESIGN: Loads all guests; optional `edit` query hydrates `GuestEditForm`; flash messages from actions; list wrapped in white card.
  */
 export default async function GuestsPage({
   searchParams,
@@ -31,8 +31,10 @@ export default async function GuestsPage({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Guests</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
+          Guests
+        </h1>
+        <p className="mt-2 text-sm text-gray-500 md:text-base">
           Emails and national IDs must remain unique across the registry.
         </p>
       </div>
@@ -45,11 +47,14 @@ export default async function GuestsPage({
 
       {editingId && !editGuest ? (
         <div
-          className="rounded-md border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-sm text-amber-100"
+          className="rounded-2xl border border-amber-100 bg-white p-4 text-sm text-amber-900 shadow-sm"
           role="alert"
         >
           Guest not found for edit.{" "}
-          <a className="underline" href="/guests">
+          <a
+            className="font-medium text-indigo-600 hover:underline"
+            href="/guests"
+          >
             Clear filter
           </a>
         </div>
@@ -57,10 +62,15 @@ export default async function GuestsPage({
 
       {!editGuest ? <GuestCreateForm /> : <GuestEditForm guest={editGuest} />}
 
-      <div className="space-y-2">
-        <h2 className="text-lg font-medium text-white">All guests</h2>
-        <GuestsTable guests={guests} />
-      </div>
+      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+        <h2 className="text-lg font-semibold text-gray-900">All guests</h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Registry for check-in and bookings.
+        </p>
+        <div className="mt-6">
+          <GuestsTable guests={guests} />
+        </div>
+      </section>
     </div>
   );
 }

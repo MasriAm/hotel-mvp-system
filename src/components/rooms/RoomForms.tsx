@@ -7,20 +7,51 @@ import {
 import type { RoomRecord } from "@/lib/rooms-queries";
 
 const inputClass =
-  "rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-sm text-slate-100 outline-none focus:ring-2 focus:ring-sky-600";
-const labelClass = "text-xs font-medium text-slate-400";
+  "w-full rounded-xl border-0 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-transparent transition-all placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-indigo-600";
+const labelClass = "text-xs font-medium text-gray-600";
+const cardClass =
+  "rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8";
+const btnPrimary =
+  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
+const linkMuted =
+  "text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline";
+const linkDanger =
+  "text-sm font-medium text-red-600 hover:text-red-800 hover:underline";
+
+/**
+ * D1 - DESCRIBE: Maps a room status string to Tailwind pill classes for the rooms table (visual only).
+ * D2 - DECIDE: Color-coded occupancy/maintenance is faster to scan than plain text during demos.
+ * D3 - DESIGN: Normalizes with `toLowerCase()`; falls back to neutral gray for unknown values.
+ */
+function RoomStatusBadge({ status }: { status: string }) {
+  const s = status.toLowerCase();
+  const styles: Record<string, string> = {
+    available: "bg-green-100 text-green-800",
+    occupied: "bg-red-100 text-red-800",
+    maintenance: "bg-yellow-100 text-yellow-800",
+    cleaning: "bg-blue-100 text-blue-800",
+  };
+  const cls = styles[s] ?? "bg-gray-100 text-gray-700";
+  return (
+    <span
+      className={`inline-flex rounded-full px-3 py-1 text-xs font-medium capitalize ${cls}`}
+    >
+      {status}
+    </span>
+  );
+}
 
 /**
  * D1 - DESCRIBE: Form to add a new room with number, type, rate, occupancy, and status fields.
  * D2 - DECIDE: Inventory entry must happen in-app so rates stay aligned with the booking calculator.
- * D3 - DESIGN: Posts to `createRoomAction`; uncontrolled inputs; Tailwind-only layout in a bordered card.
+ * D3 - DESIGN: Posts to `createRoomAction`; uncontrolled inputs inside white bento card; primary CTA slate-900.
  */
 export function RoomCreateForm() {
   return (
-    <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
-      <h2 className="mb-3 text-base font-semibold text-white">Add room</h2>
-      <form action={createRoomAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="flex flex-col gap-1">
+    <section className={cardClass}>
+      <h2 className="mb-6 text-lg font-semibold text-gray-900">Add room</h2>
+      <form action={createRoomAction} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="new-room_number">
             Room number
           </label>
@@ -31,7 +62,7 @@ export function RoomCreateForm() {
             required
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="new-room_type">
             Type
           </label>
@@ -48,7 +79,7 @@ export function RoomCreateForm() {
             <option value="standard">Standard</option>
           </select>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="new-floor">
             Floor
           </label>
@@ -60,7 +91,7 @@ export function RoomCreateForm() {
             placeholder="optional"
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="new-status">
             Status
           </label>
@@ -76,7 +107,7 @@ export function RoomCreateForm() {
             <option value="cleaning">cleaning</option>
           </select>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="new-nightly_rate">
             Nightly rate
           </label>
@@ -90,7 +121,7 @@ export function RoomCreateForm() {
             required
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="new-max_occupancy">
             Max occupancy
           </label>
@@ -104,17 +135,14 @@ export function RoomCreateForm() {
             required
           />
         </div>
-        <div className="flex flex-col gap-1 sm:col-span-2">
+        <div className="flex flex-col gap-2 sm:col-span-2">
           <label className={labelClass} htmlFor="new-notes">
             Notes
           </label>
           <input className={inputClass} id="new-notes" name="notes" />
         </div>
         <div className="flex items-end">
-          <button
-            type="submit"
-            className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500"
-          >
+          <button type="submit" className={btnPrimary}>
             Add room
           </button>
         </div>
@@ -126,17 +154,19 @@ export function RoomCreateForm() {
 /**
  * D1 - DESCRIBE: Pre-filled form to update an existing room row identified by hidden `id`.
  * D2 - DECIDE: Staff must correct typos in room numbers or change status when housekeeping finishes cleaning.
- * D3 - DESIGN: Posts to `updateRoomAction`; receives `RoomRecord` from the server page loader.
+ * D3 - DESIGN: Posts to `updateRoomAction`; left accent border distinguishes edit mode; same input system as create.
  */
 export function RoomEditForm({ room }: { room: RoomRecord }) {
   return (
-    <section className="rounded-lg border border-sky-900/60 bg-sky-950/20 p-4">
-      <h2 className="mb-3 text-base font-semibold text-sky-100">
+    <section
+      className={`${cardClass} border-l-4 border-l-indigo-500`}
+    >
+      <h2 className="mb-6 text-lg font-semibold text-gray-900">
         Edit room {room.room_number}
       </h2>
-      <form action={updateRoomAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <form action={updateRoomAction} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <input type="hidden" name="id" value={room.id} />
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="edit-room_number">
             Room number
           </label>
@@ -148,7 +178,7 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
             defaultValue={room.room_number}
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="edit-room_type">
             Type
           </label>
@@ -165,7 +195,7 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
             <option value="standard">Standard</option>
           </select>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="edit-floor">
             Floor
           </label>
@@ -178,7 +208,7 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
             placeholder="optional"
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="edit-status">
             Status
           </label>
@@ -194,7 +224,7 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
             <option value="cleaning">cleaning</option>
           </select>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="edit-nightly_rate">
             Nightly rate
           </label>
@@ -209,7 +239,7 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
             defaultValue={Number(room.nightly_rate)}
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="edit-max_occupancy">
             Max occupancy
           </label>
@@ -223,7 +253,7 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
             defaultValue={room.max_occupancy}
           />
         </div>
-        <div className="flex flex-col gap-1 sm:col-span-2">
+        <div className="flex flex-col gap-2 sm:col-span-2">
           <label className={labelClass} htmlFor="edit-notes">
             Notes
           </label>
@@ -234,17 +264,11 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
             defaultValue={room.notes ?? ""}
           />
         </div>
-        <div className="flex items-end gap-2">
-          <button
-            type="submit"
-            className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500"
-          >
+        <div className="flex flex-wrap items-end gap-3">
+          <button type="submit" className={btnPrimary}>
             Save changes
           </button>
-          <a
-            className="text-sm text-slate-400 hover:text-slate-200"
-            href="/rooms"
-          >
+          <a className={`${linkMuted} py-2.5`} href="/rooms">
             Cancel
           </a>
         </div>
@@ -256,52 +280,74 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
 /**
  * D1 - DESCRIBE: Table listing all rooms with a per-row delete control bound to `deleteRoomAction`.
  * D2 - DECIDE: Staff must see status at a glance and remove stray test rooms without leaving the page flow.
- * D3 - DESIGN: Receives `rooms` array; each row is a mini-form with hidden `id`; edit link adds `?edit=` for the server page.
+ * D3 - DESIGN: Receives `rooms` array; header row uses gray-50 + uppercase labels; row dividers `border-gray-50`; status as pills.
  */
 export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
   if (rooms.length === 0) {
     return (
-      <p className="text-sm text-slate-400">No rooms yet. Add one above.</p>
+      <p className="text-sm text-gray-500">No rooms yet. Add one above.</p>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-800">
-      <table className="min-w-full text-left text-sm text-slate-200">
-        <thead className="bg-slate-900/80 text-xs uppercase text-slate-400">
+    <div className="overflow-x-auto rounded-xl border border-gray-100">
+      <table className="min-w-full text-left text-sm text-gray-800">
+        <thead className="bg-gray-50">
           <tr>
-            <th className="px-3 py-2">#</th>
-            <th className="px-3 py-2">Type</th>
-            <th className="px-3 py-2">Status</th>
-            <th className="px-3 py-2">Floor</th>
-            <th className="px-3 py-2">Rate</th>
-            <th className="px-3 py-2">Max</th>
-            <th className="px-3 py-2">Actions</th>
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              #
+            </th>
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Type
+            </th>
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Status
+            </th>
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Floor
+            </th>
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Rate
+            </th>
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Max
+            </th>
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Actions
+            </th>
           </tr>
         </thead>
         <tbody>
           {rooms.map((r) => (
-            <tr key={r.id} className="border-t border-slate-800">
-              <td className="px-3 py-2 font-medium">{r.room_number}</td>
-              <td className="px-3 py-2">{r.room_type}</td>
-              <td className="px-3 py-2">{r.status}</td>
-              <td className="px-3 py-2">{r.floor ?? "—"}</td>
-              <td className="px-3 py-2">{Number(r.nightly_rate).toFixed(2)}</td>
-              <td className="px-3 py-2">{r.max_occupancy}</td>
-              <td className="px-3 py-2">
-                <div className="flex flex-wrap gap-2">
+            <tr
+              key={r.id}
+              className="border-b border-gray-50 last:border-b-0"
+            >
+              <td className="px-4 py-3 font-medium text-gray-900">
+                {r.room_number}
+              </td>
+              <td className="px-4 py-3 capitalize text-gray-700">{r.room_type}</td>
+              <td className="px-4 py-3">
+                <RoomStatusBadge status={r.status} />
+              </td>
+              <td className="px-4 py-3 text-gray-600">{r.floor ?? "—"}</td>
+              <td className="px-4 py-3 tabular-nums text-gray-700">
+                {Number(r.nightly_rate).toFixed(2)}
+              </td>
+              <td className="px-4 py-3 tabular-nums text-gray-700">
+                {r.max_occupancy}
+              </td>
+              <td className="px-4 py-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <a
-                    className="text-sky-400 hover:underline"
+                    className={linkMuted}
                     href={`/rooms?edit=${encodeURIComponent(r.id)}`}
                   >
                     Edit
                   </a>
-                  <form action={deleteRoomAction}>
+                  <form action={deleteRoomAction} className="inline">
                     <input type="hidden" name="id" value={r.id} />
-                    <button
-                      type="submit"
-                      className="text-red-400 hover:underline"
-                    >
+                    <button type="submit" className={linkDanger}>
                       Delete
                     </button>
                   </form>
@@ -324,19 +370,17 @@ export function RoomMaintenanceForm({ rooms }: { rooms: RoomRecord[] }) {
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <section className="rounded-lg border border-amber-900/50 bg-amber-950/20 p-4">
-      <h2 className="mb-3 text-base font-semibold text-amber-100">
-        Log maintenance
-      </h2>
-      <p className="mb-3 text-sm text-amber-100/80">
+    <section className={cardClass}>
+      <h2 className="mb-2 text-lg font-semibold text-gray-900">Log maintenance</h2>
+      <p className="mb-6 text-sm text-gray-500">
         Select a room, enter a reason, and dates. The room will be marked
         unavailable for new bookings.
       </p>
       <form
         action={logMaintenanceAction}
-        className="grid max-w-2xl gap-3 sm:grid-cols-2"
+        className="grid max-w-2xl gap-4 sm:grid-cols-2"
       >
-        <div className="flex flex-col gap-1 sm:col-span-2">
+        <div className="flex flex-col gap-2 sm:col-span-2">
           <label className={labelClass} htmlFor="maint-roomId">
             Room
           </label>
@@ -357,19 +401,19 @@ export function RoomMaintenanceForm({ rooms }: { rooms: RoomRecord[] }) {
             ))}
           </select>
         </div>
-        <div className="flex flex-col gap-1 sm:col-span-2">
+        <div className="flex flex-col gap-2 sm:col-span-2">
           <label className={labelClass} htmlFor="maint-reason">
             Reason
           </label>
           <textarea
-            className={`${inputClass} min-h-[88px]`}
+            className={`${inputClass} min-h-[100px]`}
             id="maint-reason"
             name="reason"
             required
             placeholder="e.g. AC repair, broken lock"
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="maint-start_date">
             Start date
           </label>
@@ -382,7 +426,7 @@ export function RoomMaintenanceForm({ rooms }: { rooms: RoomRecord[] }) {
             defaultValue={today}
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="maint-end_date">
             End date (optional)
           </label>
@@ -393,7 +437,7 @@ export function RoomMaintenanceForm({ rooms }: { rooms: RoomRecord[] }) {
             type="date"
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <label className={labelClass} htmlFor="maint-status">
             Status
           </label>
@@ -409,10 +453,7 @@ export function RoomMaintenanceForm({ rooms }: { rooms: RoomRecord[] }) {
           </select>
         </div>
         <div className="flex items-end sm:col-span-2">
-          <button
-            type="submit"
-            className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-500"
-          >
+          <button type="submit" className={btnPrimary}>
             Log maintenance
           </button>
         </div>
