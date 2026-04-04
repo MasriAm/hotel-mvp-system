@@ -46,7 +46,7 @@ function calculateStayNights(
 /**
  * D1 - DESCRIBE: Picks the billable nightly rate using the hackathon rate card, falling back to the row stored in `rooms.nightly_rate`.
  * D2 - DECIDE: The MVP must charge Single/Double/Suite/Deluxe at the stated amounts; the column is a safety net if types drift.
- * D3 - DESIGN: Inputs: `room_type` and `nightly_rate` from `rooms`. Output: positive number used for `total_amount` math.
+ * D3 - DESIGN: Inputs: `room_type` and `nightly_rate` from `rooms`. Output: positive number used for `bookings.total_amount` math.
  */
 function resolveNightlyRate(roomType: string, nightlyRateFromDb: number): number {
   const key = normalizeRoomTypeKey(roomType);
@@ -150,9 +150,9 @@ export async function createBookingWithCalculatedTotal(input: {
 }
 
 /**
- * D1 - DESCRIBE: Finalizes a stay by inserting an `invoices` row (15% tax on booking subtotal) and marking the booking checked out.
- * D2 - DECIDE: Judges expect a paper-trail and tax line; `payment_status` starts as Pending until payment is recorded elsewhere.
- * D3 - DESIGN: Loads booking + room, uses `bookings.total_amount` as subtotal, computes tax and total, inserts invoice (unique per booking), updates booking and frees the room.
+ * D1 - DESCRIBE: Finalizes a stay by inserting an `invoices` row (subtotal, 15% `tax_amount`, `grand_total`) and marking the booking checked out.
+ * D2 - DECIDE: Live Supabase uses `grand_total` (not `total_amount`) and omits `tax_rate`; judges still see subtotal + tax + payable total.
+ * D3 - DESIGN: Uses `bookings.total_amount` as subtotal; inserts `subtotal`, `tax_amount`, `grand_total`, `payment_status`; updates booking and room.
  */
 export async function checkOutAndCreateInvoice(input: {
   bookingId: string;
@@ -162,7 +162,7 @@ export async function checkOutAndCreateInvoice(input: {
       invoiceId: string;
       subtotal: number;
       taxAmount: number;
-      totalAmount: number;
+      grandTotal: number;
     }
   | { ok: false; message: string }
 > {
@@ -188,7 +188,7 @@ export async function checkOutAndCreateInvoice(input: {
       };
     }
 
-    // Idempotency: one invoice per booking (unique constraint also protects the DB).
+    // Idempotency: one invoice per booking when possible.
     const { data: existingInvoice, error: existingErr } = await supabase
       .from("invoices")
       .select("id")
@@ -213,17 +213,15 @@ export async function checkOutAndCreateInvoice(input: {
     }
 
     const taxAmount = Math.round(subtotal * INVOICE_TAX_RATE * 100) / 100;
-    const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+    const grandTotal = Math.round((subtotal + taxAmount) * 100) / 100;
 
-    // Invoice row: tax_rate stored for transparency if the hotel changes VAT later.
     const { data: invoice, error: invoiceError } = await supabase
       .from("invoices")
       .insert({
         booking_id: booking.id,
         subtotal,
-        tax_rate: INVOICE_TAX_RATE,
         tax_amount: taxAmount,
-        total_amount: totalAmount,
+        grand_total: grandTotal,
         payment_status: "Pending",
       })
       .select("id")
@@ -259,7 +257,7 @@ export async function checkOutAndCreateInvoice(input: {
       invoiceId: invoice.id,
       subtotal,
       taxAmount,
-      totalAmount,
+      grandTotal,
     };
   } catch (e) {
     console.error("checkOutAndCreateInvoice: unexpected error", e);
@@ -269,19 +267,34 @@ export async function checkOutAndCreateInvoice(input: {
 }
 
 /**
- * D1 - DESCRIBE: Writes a maintenance log entry and flips the room to `maintenance` so new bookings are rejected upstream.
- * D2 - DECIDE: Operations need traceability for repairs; blocking the room protects housekeeping from selling a broken unit.
- * D3 - DESIGN: Inserts into `maintenance_logs`, then updates `rooms.status` to `maintenance`; both steps are required for a consistent state.
+ * D1 - DESCRIBE: Writes a `maintenance_logs` row (`reason`, `start_date`, optional `end_date`, `status`) and sets the room to `maintenance`.
+ * D2 - DECIDE: Live schema uses `reason` and date bounds—not `description`—so operations can schedule and track work.
+ * D3 - DESIGN: Inserts log, then updates `rooms.status` to `maintenance` so `createBookingWithCalculatedTotal` rejects new bookings.
  */
 export async function placeRoomInMaintenance(input: {
   roomId: string;
-  description: string;
+  reason: string;
+  startDate: string;
+  endDate?: string | null;
+  status?: string;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
-    const description = input.description.trim();
-    if (!description) {
-      return { ok: false, message: "Maintenance description is required." };
+    const reason = input.reason.trim();
+    if (!reason) {
+      return { ok: false, message: "Maintenance reason is required." };
     }
+
+    const startDate = input.startDate.trim();
+    if (!startDate) {
+      return { ok: false, message: "Start date is required." };
+    }
+
+    const endDate =
+      input.endDate && String(input.endDate).trim() !== ""
+        ? String(input.endDate).trim()
+        : null;
+
+    const status = input.status?.trim() || "in_progress";
 
     const { data: room, error: roomError } = await supabase
       .from("rooms")
@@ -299,7 +312,10 @@ export async function placeRoomInMaintenance(input: {
 
     const { error: logError } = await supabase.from("maintenance_logs").insert({
       room_id: input.roomId,
-      description,
+      reason,
+      start_date: startDate,
+      end_date: endDate,
+      status,
     });
 
     if (logError) {
