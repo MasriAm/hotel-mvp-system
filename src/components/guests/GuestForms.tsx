@@ -7,16 +7,16 @@ import {
 import type { GuestRecord } from "@/lib/guests-queries";
 
 const inputClass =
-  "w-full rounded-xl border-0 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-transparent transition-all placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-indigo-600";
+  "w-full rounded-xl border-0 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-transparent transition-all duration-200 placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-indigo-600";
 const labelClass = "text-xs font-medium text-gray-600";
 const cardClass =
-  "rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8";
+  "rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8";
 const btnPrimary =
-  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
+  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-200 hover:bg-slate-800 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
 const linkMuted =
-  "text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline";
+  "text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline";
 const linkDanger =
-  "text-sm font-medium text-red-600 hover:text-red-800 hover:underline";
+  "text-sm font-medium text-red-600 transition-all duration-200 hover:text-red-800 hover:underline";
 
 /**
  * D1 - DESCRIBE: Registration form for a guest including required national ID and normalized email handling via server action.
@@ -183,28 +183,49 @@ export function GuestEditForm({ guest }: { guest: GuestRecord }) {
 export function GuestsTable({ guests }: { guests: GuestRecord[] }) {
   if (guests.length === 0) {
     return (
-      <p className="text-sm text-gray-500">No guests yet. Add one above.</p>
+      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-14 text-center">
+        <div className="rounded-2xl bg-white p-4 text-gray-300 shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5">
+          <svg
+            className="h-10 w-10"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+            />
+          </svg>
+        </div>
+        <p className="text-sm font-medium text-gray-700">No guests yet</p>
+        <p className="max-w-xs text-xs text-gray-500">
+          Add a guest using the form above to build your registry.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-100">
+    <div className="overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
       <table className="min-w-full text-left text-sm text-gray-800">
-        <thead className="bg-gray-50">
+        <thead className="bg-gray-50/80">
           <tr>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Name
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Email
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               National ID
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Phone
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Actions
             </th>
           </tr>
@@ -213,11 +234,11 @@ export function GuestsTable({ guests }: { guests: GuestRecord[] }) {
           {guests.map((g) => (
             <tr
               key={g.id}
-              className="border-b border-gray-50 last:border-b-0"
+              className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
             >
               <td className="px-4 py-3 font-medium text-gray-900">
                 <Link
-                  className="text-indigo-600 hover:text-indigo-800 hover:underline"
+                  className="text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline"
                   href={`/guests/${g.id}`}
                 >
                   {g.full_name}

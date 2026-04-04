@@ -15,12 +15,17 @@ import {
  */
 function timelineStatusClass(status: string): string {
   const s = status.toLowerCase();
-  if (s === "cancelled") return "bg-gray-200 text-gray-800";
-  if (s === "pending") return "bg-yellow-100 text-yellow-800";
-  if (s === "confirmed") return "bg-green-100 text-green-800";
-  if (s === "checked_in") return "bg-green-100 text-green-900";
-  if (s === "checked_out") return "bg-gray-100 text-gray-700";
-  return "bg-indigo-50 text-indigo-800";
+  if (s === "cancelled")
+    return "border border-gray-200 bg-gray-100 text-gray-800";
+  if (s === "pending")
+    return "border border-yellow-200 bg-yellow-50 text-yellow-800";
+  if (s === "confirmed")
+    return "border border-green-200 bg-green-50 text-green-800";
+  if (s === "checked_in")
+    return "border border-green-200 bg-green-50 text-green-900";
+  if (s === "checked_out")
+    return "border border-gray-200 bg-gray-50 text-gray-700";
+  return "border border-indigo-200 bg-indigo-50 text-indigo-800";
 }
 
 /**
@@ -70,7 +75,7 @@ export default async function GuestDetailPage({
         <div>
           <Link
             href="/guests"
-            className="text-sm font-medium text-indigo-600 hover:underline"
+            className="text-sm font-medium text-indigo-600 transition-all duration-200 hover:underline"
           >
             ← Guests
           </Link>
@@ -79,7 +84,7 @@ export default async function GuestDetailPage({
           </h1>
           <p className="mt-1 text-sm text-gray-500">{guest.email}</p>
           {returning ? (
-            <span className="mt-3 inline-flex rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-800">
+            <span className="mt-3 inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800">
               Returning guest
             </span>
           ) : null}
@@ -87,24 +92,24 @@ export default async function GuestDetailPage({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+        <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
             Lifetime spent (paid invoices)
           </p>
           <p className="mt-2 text-3xl font-bold tabular-nums text-gray-900">
             ${lifetimePaid.toFixed(2)}
           </p>
         </div>
-        <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+        <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
             Completed stays
           </p>
           <p className="mt-2 text-3xl font-bold tabular-nums text-gray-900">
             {completedStays}
           </p>
         </div>
-        <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+        <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
             National ID
           </p>
           <p className="mt-2 text-lg font-medium text-gray-900">
@@ -113,19 +118,40 @@ export default async function GuestDetailPage({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+      <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
         <h2 className="text-lg font-semibold text-gray-900">Booking timeline</h2>
         <p className="mt-1 text-sm text-gray-500">
           Chronological order by check-in date.
         </p>
         {timeline.length === 0 ? (
-          <p className="mt-6 text-sm text-gray-500">No bookings yet.</p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-12 text-center">
+            <div className="rounded-2xl bg-white p-4 text-gray-300 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5">
+              <svg
+                className="h-10 w-10"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+            </div>
+            <p className="text-sm font-medium text-gray-700">No bookings yet</p>
+            <p className="max-w-sm text-xs text-gray-500">
+              New stays will appear here in chronological order.
+            </p>
+          </div>
         ) : (
           <ul className="mt-6 space-y-4">
             {timeline.map((row) => (
               <li
                 key={row.id}
-                className="flex flex-col gap-2 border-b border-gray-50 pb-4 last:border-b-0"
+                className="flex flex-col gap-2 border-b border-gray-50 pb-4 transition-all duration-200 last:border-b-0 hover:bg-gray-50/30"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span

@@ -14,7 +14,7 @@ export default function AdminSettingsPage() {
           Restricted to users with the admin role.
         </p>
       </div>
-      <div className="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
+      <div className="rounded-2xl border border-gray-100 bg-white p-8 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
         <p className="text-sm leading-relaxed text-gray-600">
           This area is restricted to users with the <strong className="text-gray-900">admin</strong> role.
           Staff accounts are redirected to the dashboard if they try to open this

@@ -8,7 +8,7 @@ import {
 import { getDashboardMetrics } from "@/lib/dashboard-queries";
 
 const cardClass =
-  "group block rounded-2xl border border-gray-100 bg-white p-8 shadow-sm transition-all hover:border-indigo-100 hover:shadow-md";
+  "group block rounded-2xl border border-gray-100 bg-white p-8 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 hover:border-indigo-100 hover:shadow-[0_12px_40px_rgb(0,0,0,0.06)] active:scale-[0.99]";
 
 /**
  * D1 - DESCRIBE: Single stat tile for the live dashboard grid (label + numeric value + optional hint).
@@ -25,8 +25,8 @@ function MetricTile({
   hint?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+    <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
+      <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
         {label}
       </p>
       <p className="mt-2 text-3xl font-bold tabular-nums text-gray-900">{value}</p>
@@ -87,14 +87,14 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+      <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
         <h2 className="text-lg font-semibold text-gray-900">Revenue today</h2>
         <p className="mt-1 text-sm text-gray-500">
           From invoices issued today (issued_at).
         </p>
         <div className="mt-6 grid gap-6 sm:grid-cols-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
               Total invoiced
             </p>
             <p className="mt-2 text-2xl font-bold tabular-nums text-gray-900">
@@ -102,7 +102,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
               Paid
             </p>
             <p className="mt-2 text-2xl font-bold tabular-nums text-gray-900">
@@ -110,7 +110,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
               Pending
             </p>
             <p className="mt-2 text-2xl font-bold tabular-nums text-gray-900">
@@ -130,7 +130,10 @@ export default async function DashboardPage() {
           bookings={calMonth.bookings}
         />
         <p className="mt-3 text-center text-sm text-gray-500">
-          <Link className="font-medium text-indigo-600 hover:underline" href="/calendar">
+          <Link
+            className="font-medium text-indigo-600 transition-all duration-200 hover:underline"
+            href="/calendar"
+          >
             Open full calendar
           </Link>
         </p>

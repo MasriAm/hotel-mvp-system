@@ -25,7 +25,7 @@ export function HighlightMatch({ text, query }: { text: string; query: string })
         part.toLowerCase() === qLower ? (
           <mark
             key={i}
-            className="rounded bg-indigo-200 px-0.5 font-medium text-indigo-950"
+            className="rounded bg-indigo-200 px-0.5 font-medium text-indigo-950 ring-1 ring-indigo-300/40 transition-all duration-200"
           >
             {part}
           </mark>

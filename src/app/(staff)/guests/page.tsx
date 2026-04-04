@@ -47,12 +47,12 @@ export default async function GuestsPage({
 
       {editingId && !editGuest ? (
         <div
-          className="rounded-2xl border border-amber-100 bg-white p-4 text-sm text-amber-900 shadow-sm"
+          className="rounded-2xl border border-amber-100 bg-white p-4 text-sm text-amber-900 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200"
           role="alert"
         >
           Guest not found for edit.{" "}
           <a
-            className="font-medium text-indigo-600 hover:underline"
+            className="font-medium text-indigo-600 transition-all duration-200 hover:underline"
             href="/guests"
           >
             Clear filter
@@ -62,7 +62,7 @@ export default async function GuestsPage({
 
       {!editGuest ? <GuestCreateForm /> : <GuestEditForm guest={editGuest} />}
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
         <h2 className="text-lg font-semibold text-gray-900">All guests</h2>
         <p className="mt-1 text-sm text-gray-500">
           Registry for check-in and bookings.

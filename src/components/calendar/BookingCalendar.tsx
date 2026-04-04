@@ -15,11 +15,15 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
  */
 function statusPillClass(status: string): string {
   const s = status.toLowerCase();
-  if (s === "cancelled") return "bg-gray-200 text-gray-800";
-  if (s === "pending") return "bg-yellow-100 text-yellow-800";
-  if (s === "confirmed" || s === "checked_in") return "bg-green-100 text-green-800";
-  if (s === "checked_out") return "bg-gray-100 text-gray-700";
-  return "bg-indigo-50 text-indigo-800";
+  if (s === "cancelled")
+    return "border border-gray-200 bg-gray-100 text-gray-800";
+  if (s === "pending")
+    return "border border-yellow-200 bg-yellow-50 text-yellow-800";
+  if (s === "confirmed" || s === "checked_in")
+    return "border border-green-200 bg-green-50 text-green-800";
+  if (s === "checked_out")
+    return "border border-gray-200 bg-gray-50 text-gray-700";
+  return "border border-indigo-200 bg-indigo-50 text-indigo-800";
 }
 
 /**
@@ -105,9 +109,9 @@ export function BookingCalendar({
     cells.push(
       <div
         key={dateStr}
-        className="flex min-h-[5.5rem] flex-col border-b border-r border-gray-100 bg-white p-2"
+        className="flex min-h-[5.5rem] flex-col border-b border-r border-gray-100 bg-white p-2 transition-all duration-200 hover:bg-gray-50/50"
       >
-        <span className="text-xs font-semibold text-gray-500">{d}</span>
+        <span className="text-xs font-semibold text-gray-400">{d}</span>
         <div className="mt-1 flex flex-col gap-1 overflow-hidden">
           {dayBookings.slice(0, 3).map((b) => {
             const room = calendarRoomLabel(b);
@@ -140,19 +144,19 @@ export function BookingCalendar({
   }
 
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+    <div className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
         <div className="flex gap-2">
           <Link
             href={`/calendar?m=${prevQ}`}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98]"
           >
             Previous
           </Link>
           <Link
             href={`/calendar?m=${nextQ}`}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98]"
           >
             Next
           </Link>
@@ -162,7 +166,7 @@ export function BookingCalendar({
         {WEEKDAYS.map((w) => (
           <div
             key={w}
-            className="bg-gray-50 py-2 text-center text-xs font-semibold uppercase tracking-wider text-gray-500"
+            className="bg-gray-50 py-2 text-center text-xs font-semibold uppercase tracking-wider text-gray-400"
           >
             {w}
           </div>

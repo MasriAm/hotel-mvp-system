@@ -7,16 +7,16 @@ import {
 import type { RoomRecord } from "@/lib/rooms-queries";
 
 const inputClass =
-  "w-full rounded-xl border-0 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-transparent transition-all placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-indigo-600";
+  "w-full rounded-xl border-0 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-transparent transition-all duration-200 placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-indigo-600";
 const labelClass = "text-xs font-medium text-gray-600";
 const cardClass =
-  "rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8";
+  "rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8";
 const btnPrimary =
-  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
+  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-200 hover:bg-slate-800 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
 const linkMuted =
-  "text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline";
+  "text-sm font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline";
 const linkDanger =
-  "text-sm font-medium text-red-600 hover:text-red-800 hover:underline";
+  "text-sm font-medium text-red-600 transition-all duration-200 hover:text-red-800 hover:underline";
 
 /**
  * D1 - DESCRIBE: Maps a room status string to Tailwind pill classes for the rooms table (visual only).
@@ -26,12 +26,15 @@ const linkDanger =
 function RoomStatusBadge({ status }: { status: string }) {
   const s = status.toLowerCase();
   const styles: Record<string, string> = {
-    available: "bg-green-100 text-green-800",
-    occupied: "bg-red-100 text-red-800",
-    maintenance: "bg-yellow-100 text-yellow-800",
-    cleaning: "bg-blue-100 text-blue-800",
+    available:
+      "border border-green-200 bg-green-50 text-green-800",
+    occupied: "border border-red-200 bg-red-50 text-red-800",
+    maintenance:
+      "border border-yellow-200 bg-yellow-50 text-yellow-800",
+    cleaning: "border border-blue-200 bg-blue-50 text-blue-800",
   };
-  const cls = styles[s] ?? "bg-gray-100 text-gray-700";
+  const cls =
+    styles[s] ?? "border border-gray-200 bg-gray-50 text-gray-700";
   return (
     <span
       className={`inline-flex rounded-full px-3 py-1 text-xs font-medium capitalize ${cls}`}
@@ -285,34 +288,55 @@ export function RoomEditForm({ room }: { room: RoomRecord }) {
 export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
   if (rooms.length === 0) {
     return (
-      <p className="text-sm text-gray-500">No rooms yet. Add one above.</p>
+      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-14 text-center">
+        <div className="rounded-2xl bg-white p-4 text-gray-300 shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5">
+          <svg
+            className="h-10 w-10"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+            />
+          </svg>
+        </div>
+        <p className="text-sm font-medium text-gray-700">No rooms yet</p>
+        <p className="max-w-xs text-xs text-gray-500">
+          Create a room above to start tracking inventory and rates.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-100">
+    <div className="overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
       <table className="min-w-full text-left text-sm text-gray-800">
-        <thead className="bg-gray-50">
+        <thead className="bg-gray-50/80">
           <tr>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               #
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Type
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Status
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Floor
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Rate
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Max
             </th>
-            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
               Actions
             </th>
           </tr>
@@ -321,7 +345,7 @@ export function RoomsTable({ rooms }: { rooms: RoomRecord[] }) {
           {rooms.map((r) => (
             <tr
               key={r.id}
-              className="border-b border-gray-50 last:border-b-0"
+              className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
             >
               <td className="px-4 py-3 font-medium text-gray-900">
                 {r.room_number}

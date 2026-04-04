@@ -122,7 +122,7 @@ export function GlobalSearchBar() {
         </span>
         <input
           type="search"
-          className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm text-gray-900 shadow-sm outline-none ring-1 ring-transparent transition-all placeholder:text-gray-400 focus:border-indigo-300 focus:bg-white focus:ring-2 focus:ring-indigo-600"
+          className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm text-gray-900 shadow-[0_4px_20px_rgb(0,0,0,0.04)] outline-none ring-1 ring-gray-900/5 transition-all duration-200 placeholder:text-gray-400 focus:border-indigo-300 focus:bg-white focus:ring-2 focus:ring-indigo-600"
           placeholder="Search guests, rooms, bookings…"
           value={query}
           onChange={(e) => {
@@ -138,21 +138,46 @@ export function GlobalSearchBar() {
       {showDropdown ? (
         <div
           id="global-search-results"
-          className="absolute left-0 right-0 z-50 mt-2 max-h-[min(70vh,28rem)] overflow-auto rounded-2xl border border-gray-100 bg-white p-3 shadow-lg"
+          className="absolute left-0 right-0 z-50 mt-2 max-h-[min(70vh,28rem)] overflow-auto rounded-2xl border border-gray-100 bg-white p-3 ring-1 ring-gray-900/5 shadow-[0_12px_40px_rgb(0,0,0,0.08)] backdrop-blur-sm transition-all duration-200"
           role="listbox"
         >
           {loading ? (
-            <p className="px-2 py-3 text-sm text-gray-500">Searching…</p>
+            <div className="flex items-center gap-3 px-2 py-4 text-sm text-gray-500">
+              <span
+                className="h-4 w-4 shrink-0 animate-pulse rounded-full bg-gray-200"
+                aria-hidden
+              />
+              Searching…
+            </div>
           ) : data ? (
             <div className="space-y-4">
               {data.guests.length === 0 &&
               data.rooms.length === 0 &&
               data.bookings.length === 0 ? (
-                <p className="px-2 py-3 text-sm text-gray-500">No matches.</p>
+                <div className="flex flex-col items-center gap-2 px-2 py-8 text-center">
+                  <div className="rounded-2xl bg-gray-50 p-3 text-gray-300 ring-1 ring-gray-900/5">
+                    <svg
+                      className="h-8 w-8"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                      />
+                    </svg>
+                  </div>
+                  <p className="text-sm font-medium text-gray-700">No matches</p>
+                  <p className="text-xs text-gray-500">Try another keyword.</p>
+                </div>
               ) : null}
               {data.guests.length ? (
                 <section>
-                  <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
                     Guests
                   </p>
                   <ul className="space-y-1">
@@ -160,7 +185,7 @@ export function GlobalSearchBar() {
                       <li key={g.id}>
                         <Link
                           href={`/guests/${g.id}`}
-                          className="block rounded-xl px-3 py-2 text-sm text-gray-800 hover:bg-indigo-50"
+                          className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-indigo-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
                         >
                           <span className="font-medium text-gray-900">
@@ -177,7 +202,7 @@ export function GlobalSearchBar() {
               ) : null}
               {data.rooms.length ? (
                 <section>
-                  <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
                     Rooms
                   </p>
                   <ul className="space-y-1">
@@ -185,7 +210,7 @@ export function GlobalSearchBar() {
                       <li key={r.id}>
                         <Link
                           href={`/rooms?edit=${encodeURIComponent(r.id)}`}
-                          className="block rounded-xl px-3 py-2 text-sm text-gray-800 hover:bg-indigo-50"
+                          className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-indigo-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
                         >
                           <span className="font-medium text-gray-900">
@@ -204,7 +229,7 @@ export function GlobalSearchBar() {
               ) : null}
               {data.bookings.length ? (
                 <section>
-                  <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
                     Bookings
                   </p>
                   <ul className="space-y-1">
@@ -212,7 +237,7 @@ export function GlobalSearchBar() {
                       <li key={b.id}>
                         <Link
                           href="/bookings"
-                          className="block rounded-xl px-3 py-2 text-sm text-gray-800 hover:bg-indigo-50"
+                          className="block rounded-xl px-3 py-2 text-sm text-gray-800 transition-all duration-200 hover:bg-indigo-50 active:scale-[0.99]"
                           onClick={() => setOpen(false)}
                         >
                           <span className="font-medium text-gray-900">

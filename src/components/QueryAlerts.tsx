@@ -14,7 +14,7 @@ export function QueryAlerts(props: {
   if (error) {
     return (
       <div
-        className="rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-800 shadow-sm"
+        className="rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-800 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200"
         role="alert"
       >
         {error}
@@ -23,21 +23,21 @@ export function QueryAlerts(props: {
   }
   if (saved) {
     return (
-      <div className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 shadow-sm">
+      <div className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
         Saved successfully.
       </div>
     );
   }
   if (deleted) {
     return (
-      <div className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 shadow-sm">
+      <div className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm font-medium text-emerald-800 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
         Deleted successfully.
       </div>
     );
   }
   if (maintenance) {
     return (
-      <div className="rounded-2xl border border-amber-100 bg-white p-4 text-sm font-medium text-amber-900 shadow-sm">
+      <div className="rounded-2xl border border-amber-100 bg-white p-4 text-sm font-medium text-amber-900 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200">
         Maintenance logged and room marked unavailable for booking.
       </div>
     );

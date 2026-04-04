@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const inputClass =
-  "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 shadow-sm outline-none ring-1 ring-transparent transition-all placeholder:text-gray-400 focus:border-indigo-300 focus:ring-2 focus:ring-indigo-600";
+  "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 shadow-[0_4px_20px_rgb(0,0,0,0.04)] outline-none ring-1 ring-gray-900/5 transition-all duration-200 placeholder:text-gray-400 focus:border-indigo-300 focus:ring-2 focus:ring-indigo-600";
 
 const btnPrimary =
-  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
+  "rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-200 hover:bg-slate-800 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
 
 const btnGhost =
-  "rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
+  "rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2";
 
 /**
  * D1 - DESCRIBE: Client form that reads/writes `from` and `to` `YYYY-MM-DD` params on the current pathname for list filters.
@@ -59,7 +59,7 @@ export function DateRangeFilter({
   return (
     <form
       onSubmit={apply}
-      className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between"
+      className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:flex-row sm:items-end sm:justify-between"
     >
       <div className="grid flex-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">

@@ -18,12 +18,17 @@ type Search = { from?: string; to?: string };
  */
 function bookingStatusClass(status: string): string {
   const s = status.toLowerCase();
-  if (s === "cancelled") return "bg-gray-200 text-gray-800";
-  if (s === "pending") return "bg-yellow-100 text-yellow-800";
-  if (s === "confirmed") return "bg-green-100 text-green-800";
-  if (s === "checked_in") return "bg-green-100 text-green-900";
-  if (s === "checked_out") return "bg-gray-100 text-gray-700";
-  return "bg-indigo-50 text-indigo-800";
+  if (s === "cancelled")
+    return "border border-gray-200 bg-gray-100 text-gray-800";
+  if (s === "pending")
+    return "border border-yellow-200 bg-yellow-50 text-yellow-800";
+  if (s === "confirmed")
+    return "border border-green-200 bg-green-50 text-green-800";
+  if (s === "checked_in")
+    return "border border-green-200 bg-green-50 text-green-900";
+  if (s === "checked_out")
+    return "border border-gray-200 bg-gray-50 text-gray-700";
+  return "border border-indigo-200 bg-indigo-50 text-indigo-800";
 }
 
 /**
@@ -93,7 +98,11 @@ export default async function BookingsPage({
 
       <Suspense
         fallback={
-          <div className="rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500 shadow-sm">
+          <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <span
+              className="h-4 w-4 shrink-0 animate-pulse rounded-full bg-gray-200"
+              aria-hidden
+            />
             Loading filters…
           </div>
         }
@@ -101,7 +110,7 @@ export default async function BookingsPage({
         <DateRangeFilter initialFrom={from} initialTo={to} />
       </Suspense>
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-2xl border border-gray-100 bg-white p-6 ring-1 ring-gray-900/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-200 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">All bookings</h2>
@@ -116,23 +125,23 @@ export default async function BookingsPage({
             label="Download CSV"
           />
         </div>
-        <div className="mt-6 overflow-x-auto rounded-xl border border-gray-100">
+        <div className="mt-6 overflow-x-auto rounded-xl border border-gray-100 ring-1 ring-gray-900/5">
           <table className="min-w-full text-left text-sm text-gray-800">
-            <thead className="bg-gray-50">
+            <thead className="bg-gray-50/80">
               <tr>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Guest
                 </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Room
                 </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Stay
                 </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Status
                 </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Total
                 </th>
               </tr>
@@ -140,11 +149,31 @@ export default async function BookingsPage({
             <tbody>
               {bookings.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={5}
-                    className="px-4 py-6 text-center text-sm text-gray-500"
-                  >
-                    No bookings in this range.
+                  <td colSpan={5} className="p-0">
+                    <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+                      <div className="rounded-2xl bg-gray-50 p-4 text-gray-300 ring-1 ring-gray-900/5">
+                        <svg
+                          className="h-10 w-10"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          aria-hidden
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                          />
+                        </svg>
+                      </div>
+                      <p className="text-sm font-medium text-gray-700">
+                        No bookings in this range
+                      </p>
+                      <p className="max-w-xs text-xs text-gray-500">
+                        Try widening the date range or clearing filters.
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -153,11 +182,11 @@ export default async function BookingsPage({
                   return (
                     <tr
                       key={b.id}
-                      className="border-b border-gray-50 last:border-b-0"
+                      className="border-b border-gray-50 transition-all duration-200 last:border-b-0 hover:bg-gray-50/80"
                     >
                       <td className="px-4 py-3">
                         <Link
-                          className="font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+                          className="font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 hover:underline"
                           href={`/guests/${b.guest_id}`}
                         >
                           {guest}

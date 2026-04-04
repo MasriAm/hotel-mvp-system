@@ -14,7 +14,7 @@ export async function StaffNav() {
   }
 
   return (
-    <aside className="flex w-full shrink-0 flex-col border-b border-gray-100 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+    <aside className="flex w-full shrink-0 flex-col border-b border-gray-100 bg-white ring-1 ring-gray-900/5 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r lg:shadow-[0_8px_30px_rgb(0,0,0,0.03)]">
       <div className="flex flex-1 flex-col gap-8 p-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
@@ -33,7 +33,7 @@ export async function StaffNav() {
         <form action={logoutAction}>
           <button
             type="submit"
-            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
+            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-[0_4px_20px_rgb(0,0,0,0.04)] ring-1 ring-gray-900/5 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
           >
             Log out
           </button>
